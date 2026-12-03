@@ -1,38 +1,47 @@
 # Before you report a problem
 
-The chain xeRAbora runs on is long: the
-image, OPL, our code inside the running game, the IOP module that sends
-the frames, the network adapter, your router, the client on a PC or a
-phone, and RetroAchievements itself. Any link can fail, and so far most
-reports turned out to be a link that was not ours: an old ELF left on a
-stick, two clients running at once, a dump the set was not made for, a
-game OPL itself cannot run from USB.
+Most problems so far came from the setup, not from xeRAbora: an old
+`OPL-RA.ELF` left on the stick, two clients running at once, a game
+image the achievements were not made for, a game OPL itself cannot run.
+Find your case in the table first. If it is not there, do the clean
+start below, then write to us with the two logs.
 
-Some games work, some do not, and a game that worked for one person
-can hang for another. Before writing, get everything to one known
-state, run the five steps below, and collect the two logs. A report
-with those takes an evening to act on. A report that says "nothing
-works" takes a week of questions.
+## Common problems
 
-## 1. One version everywhere
+| What you see | What to do |
+|---|---|
+| **OPL+RA** is not under Apps | Check the line in `conf_apps.cfg` in the root of the stick: `OPL+RA=mass0:APPS/OPL-RA.ELF`, plain ASCII, CRLF line endings. Or start the ELF from FMCB or wLaunchELF. |
+| `No PC client answered within 3 seconds` | Start the client. Put the computer on the same network as the console. Allow `xerabora` in the computer's firewall (inbound UDP 18194; on Windows, private networks). |
+| The test works, the check gets no answer | Run one client only, see [One client](#2-one-client). |
+| `The console could not open a network socket` | Check the cable and OPL's Network settings. |
+| `RetroAchievements does not know this image` | Your image is another version or region than the achievements were made for, or the game has none. The game plays without achievements. |
+| `The check did not finish` with an error number | Run the check again. If the number repeats, report it. |
+| The game runs, the **LIVE** tab stays empty | You never checked this game. Run **RA: check game support** on it and start it again. |
+| Achievements stopped after an update | Run **RA: check game support** again on the game. |
+| The game stops loading about a minute in | You started it from a network share. Put the image on a USB stick or use the disc. |
+| The achievement is on the page, the TV did not flash | Look for `console acknowledged unlock notice` in `xerabora.log`. If the line is missing, check the network. If it is there, tell us the game. |
+| "Port busy" on the page | Another copy of the client is running. Press QUIT in its footer or end it in Task Manager. |
+| Items missing or buttons dead in the game | Turn on **Mode 6** in the game's compatibility settings. |
+| The console and the computer are on different networks | Set **RA client IP**, see [USAGE](USAGE.md#console-behind-a-router). |
+
+## A clean start
+
+### 1. One version everywhere
 
 Take `OPL-RA.ELF` and the client from the same release, the
 [latest one](https://github.com/hacan359/xerabora/releases/latest).
-Delete every older `OPL-RA*.ELF` from the stick and the share, and
-every `conf_apps.cfg` line that points at one. Older builds hang on
-sets that newer ones handle, and the console does not say which build
-it is running.
+Delete every older `OPL-RA*.ELF` from the stick and every
+`conf_apps.cfg` line that points at one.
 
-After "RA: test PC connection" the console shows the client's version
-(`xerabora/1.0.0` or later). If it is not the one you just installed,
-another client is answering: see the next step.
+After **RA: test PC connection** you see the client's version on the
+TV, for example `xerabora/2.3.0`. If it is not the one you installed,
+another client answered: go to the next step.
 
-## 2. One client
+### 2. One client
 
-Only one client can listen on UDP 18194. A second copy notices the
-first and opens its page instead of starting, so a page that opens
-does not mean a new client started: the old one, with the old version
-or the old key, is still the one talking to the console.
+Run one client on the whole network. A second copy on the same computer
+only opens the page of the first, so an open page does not mean the new
+version started.
 
 - Windows: Task Manager (Ctrl+Shift+Esc) → Details → end every
   `xerabora.exe`, then start one.
@@ -40,12 +49,13 @@ or the old key, is still the one talking to the console.
 - Android: **Quit** in the notification or on the page, then open the
   app again.
 
-One client on the whole network, too: with the PC and the phone both
-running, the console talks to whichever answered first.
+With a computer and a phone both running the client, the console talks
+to whichever answered first. Quit one of them.
 
-## 3. Reset the client
+### 3. Reset the client
 
-Close the client, then delete its folder:
+Close the client, then delete its folder. You sign in and paste the key
+again afterwards.
 
 | | |
 |---|---|
@@ -53,79 +63,59 @@ Close the client, then delete its folder:
 | Linux, macOS | `~/.config/xerabora` |
 | Android | Settings → Apps → xeRAbora → Storage → Clear data |
 
-It holds the saved login (`credentials`), the Web API key (`apikey`),
-the games the client has identified (`games`: serial and hash pairs),
-the follow and network switches, custom sounds and `xerabora.log`.
-After deleting you sign in and paste the key again.
+Do this whenever you replace a game image with another copy of the same
+game: the client remembers the old one.
 
-`games` is the one that bites: the client remembers which image hash
-belongs to a serial. Replace the image with another dump and the
-console keeps getting the old answer until the file is gone.
-
-## 4. Reset the console
+### 4. Reset the console
 
 On the stick (and on the share, if you use one) open the `RA` folder
-and delete everything in it: `*.wl`, `launch.txt`, `hashes*.txt`.
+and delete everything in it. Then run **RA: check game support** once
+more for every game you play.
 
-Each `SERIAL.wl` is the watch list the PC wrote when you ran "RA:
-check game support". It is what makes the console stream, and a list
-written by an older client, or for another dump, points the console at
-the wrong addresses. After deleting, run the check once more for every
-game you play.
+### 5. Check the image
 
-## 5. Check the image
-
-A plain `.iso` in `DVD` or `CD`. "RA: check game support" tells you in
-one line whether RetroAchievements knows this exact dump. "Does not
-know this image" means the set was made for another version or region:
-nothing to report, the game plays without achievements. ZSO, UL/split
-images and HDL partitions are not hashed.
+Use a plain `.iso` in `DVD` or `CD`. ZSO and UL images and HDL
+partitions do not work.
 
 ## Then test in this order
 
 | Step | If it fails here |
 |---|---|
-| **RA: test PC connection** shows the PC's address | Network: same subnet or **RA client IP** set, Windows firewall allowing `xerabora.exe` on private networks, one client running. Not us yet. |
-| **RA: check game support** says supported, with counts | "Did not answer": network again. "Does not know this image": the dump. "The check did not finish" with an error number: run it again, and report the number if it repeats. |
-| The game starts on **plain OPL** from the same device | If plain OPL cannot run it, neither can we. Report it to OPL, not here. |
-| The game starts on **OPL-RA** and LIVE shows snapshots arriving | Stuck on the loading screen with the client silent: this is ours. Collect the logs below. |
-| An achievement unlocks and the TV flashes | Unlock on the page, no flash: look for `console acknowledged unlock notice` in `xerabora.log`. Present means the console got it. |
+| After **RA: test PC connection** you see the computer's address | Network, firewall, or two clients. See the table above. |
+| After **RA: check game support** you see the game and its achievement count | See the table above for the message you got. |
+| The game starts on **plain OPL** from the same device | If plain OPL cannot run it, neither can we. Report it to OPL. |
+| The game starts on **OPL-RA** and you see it on the LIVE tab | The game hangs on its loading screen: this is ours. Collect the logs below. |
+| You earn an achievement and the TV flashes | See "the TV did not flash" in the table above. |
 
-## Collect before writing
+## What to send us
 
-Use the debug build for the run you report: `OPL-RA-debug.ELF` from
-the same release, next to the other one. It plays the same and writes
-two extra files into `RA`, on the share when one is mounted and
-otherwise on the game's device: `launch.txt`, one line per step of the
-launch, and `hashes*.txt`, what the console hashed.
+Run the game with `OPL-RA-debug.ELF` from the same release. It plays
+the same and writes `launch.txt` into the `RA` folder on the stick or
+the share.
 
 Then gather:
 
-- console: model (`SCPH-xxxxx`), fat or slim, which network adapter;
+- the console: model (`SCPH-xxxxx`), fat or slim, which network
+  adapter;
 - where the game is: USB stick, internal HDD, MMCE, disc; the image's
   file name;
-- the release tag you installed, and the client's version as the
-  console showed it;
+- the release you installed, and the client's version as you saw it on
+  the TV;
 - the client: Windows, Linux, macOS or the Android app;
 - the game and its serial (`SLUS_xxx.xx`, from the OPL game list);
-- what you did, step by step, and what the screen showed. If it hangs,
-  at which second after the launch;
-- `xerabora.log` from the client's folder (step 3), or on Android the
+- what you did, step by step, and what you saw. If the game hangs, how
+  many seconds after the start;
+- `xerabora.log` from the client's folder (step 3). On Android: the
   Back button → **Send log**;
 - `RA\launch.txt` from the stick or the share;
 - whether the game runs on plain OPL from the same device.
 
-## Writing the issue
+## Where to write
 
-One issue per game or per problem, in the
-[tracker](https://github.com/hacan359/xerabora/issues). Name the game
-and its serial in the title. Say what happened and what you expected,
-attach the two logs as files, and list the points above. Keep it to
-facts: a log line is worth more than an adjective. For a quick question
-there is the [Discord](https://discord.gg/JZVNPF7cS2); for a bug, the
-tracker, so the next person can find it.
+Open one issue per game or per problem in the
+[tracker](https://github.com/hacan359/xerabora/issues). Put the game
+and its serial in the title, write what happened and what you expected,
+and attach the two logs as files. For a quick question there is the
+[Discord](https://discord.gg/JZVNPF7cS2).
 
-The known limits are in [USAGE.md](USAGE.md#notes-and-limits) and the
-FAQ on the [project page](https://hacan359.github.io/xerabora/#faq);
-read them first, a few of the symptoms above are listed there as
-not-yet-supported.
+Known limits are in [USAGE](USAGE.md#notes-and-limits).

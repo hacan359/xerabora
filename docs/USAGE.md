@@ -1,454 +1,229 @@
-# PS2 RetroAchievements — usage guide
+# xeRAbora usage guide
 
-How to run achievements on a real PlayStation 2 with Open PS2 Loader
-(OPL) plus a small PC client. This covers what to install, what to turn
-on, how the two menu items behave, and how in-game tracking works.
+How to earn RetroAchievements on a real PlayStation 2: what to install,
+what to press, and what each message on the TV means.
 
 > [!WARNING]
-> **Experimental.** This is a hobby experiment, not a finished product.
-> Treat it as one, and use it at your own risk. The tested setup is a USB
-> stick holding your game images or the original disc; an exFAT HDD
-> partition over BDM worked for one tester, the rest is untried.
-
-## Overview
-
-There are two parts:
-
-- **The console** runs a patched OPL (`OPL-RA.ELF`). It hashes the game
-  image, asks the PC which achievements to watch, then reads console
-  memory every frame during play and streams snapshots to the PC.
-- **The PC client** (`xerabora.exe` on Windows, `xerabora-linux-x86_64`
-  or `xerabora-linux-aarch64` on Linux, `xerabora-macos` on macOS) talks
-  to the RetroAchievements server, tells the console what to watch,
-  receives the snapshots, and unlocks achievements.
-
-The console and the PC talk over the local network by UDP. On one subnet
-no PC address is configured: the console finds the client by broadcast.
-A console behind a router needs the PC's address, see
-[Console behind a router](#console-behind-a-router).
+> **Experimental.** A hobby project, not a finished product. Use it at
+> your own risk. We test with games on a USB stick and with original
+> discs.
 
 ## What you need
 
-1. A PS2 that boots OPL (FMCB/FHDB, or from a memory card / USB).
-2. A **network adapter** on the PS2 (the official Network Adapter for
-   fat consoles, or the built-in port on slims) with a working IP —
-   DHCP is fine. Configure it once in OPL: **Settings → Network settings**.
-3. `OPL-RA.ELF` installed as an app in OPL (see below).
-4. The PC client running on a machine on the **same LAN/subnet** (or
-   reachable through a router, see
-   [Console behind a router](#console-behind-a-router)), logged in to
-   your RetroAchievements account.
-5. Your game images (`.iso`) on a USB stick, or the original disc in the
-   drive. These two we have tested, and they are the ones to play from.
-   A game with an achievement set does not run from a network share;
-   a game without one does. An internal HDD with an exFAT partition,
-   which OPL reads over BDM, behaves like the stick for one tester; HDL
-   partitions are not hashed. An SD card in an MMCE device works too
-   (see below). PS1 games run from a `.VCD` in `POPS/` on a USB stick
-   through POPStarter (see "PS1 games through POPStarter").
+1. A PS2 that already runs Open PS2 Loader (FMCB, FHDB or similar).
+2. A network connection on the PS2: the Network Adapter on a fat
+   console, the built-in port on a slim. Set it up once in OPL,
+   **Settings → Network settings**. DHCP is fine.
+3. A computer or an Android phone on the same home network.
+4. A [RetroAchievements](https://retroachievements.org) account.
+5. Your games:
+   - PS2 games as `.iso` images on a USB stick, or the original discs.
+     We test these two.
+   - An internal HDD with an exFAT partition works like the stick for
+     one tester.
+   - An SD card in an MMCE device works too, see
+     [Games on an MMCE device](#games-on-an-mmce-device).
+   - PS1 games as `.VCD` images, see
+     [PS1 games through POPStarter](#ps1-games-through-popstarter).
 
-A network share is not required (see "Running from USB only" below). It
-is fine for the loader itself, `conf_apps.cfg`, the watch lists and the
-diagnostic logs; keep the images you play with achievements on the stick.
+A game with achievements does not run from a network share yet. Keep
+such games on the stick.
 
 ## Achievements in five steps
 
-1. Start `xerabora` on the PC and sign in on SETTINGS.
-2. Boot `OPL-RA.ELF` on the console.
-3. Highlight the game, press △, choose **RA: test PC connection**. The
-   notice names the PC that answered.
-4. Same menu, **RA: check game support**. Do this once per game, before
-   you start it. The notice shows the title and the achievement counts.
-5. Start the game. Play. Unlocks land on the page and on your profile.
+1. Download `OPL-RA.ELF` and the client from the
+   [latest release](https://github.com/hacan359/xerabora/releases/latest).
+2. Start `OPL-RA.ELF` on the console instead of OPL.
+3. Run `xerabora` on the computer and sign in on the **SETTINGS** tab.
+4. On the console, select a game, press △ and choose **RA: check game
+   support**. Do it once per game, before the first start.
+5. Start the game and play.
 
-Skip step 4 and the game starts as plain OPL: no telemetry, and the
-client shows nothing for it. The rest of this guide explains each step.
+Keep `xerabora` running while you play. A game you never checked starts
+as plain OPL and earns nothing.
 
 ## Installing OPL-RA.ELF
 
-`OPL-RA.ELF` is a full OPL build (OPL 1.2.0 plus the RA additions), so
-there are two ways to run it.
-
-### Folder layout
-
-Whatever the medium (USB stick, SMB share, HDD), use OPL's standard
-layout. A USB stick, for example:
+`OPL-RA.ELF` is a full OPL build. Put it where your OPL apps are. On a
+USB stick:
 
 ```
-E:\ (mass0:)
-├─ conf_apps.cfg          <- app list (see below)
+E:\
+├─ conf_apps.cfg
 ├─ APPS\
-│   ├─ OPL-RA.ELF
-│   └─ OPL-RA-debug.ELF   <- optional, prints UDP debug logs
-├─ DVD\                   <- your .iso images go here
+│   └─ OPL-RA.ELF
+├─ DVD\                   your .iso images
 ├─ CD\   CFG\   LNG\   THM\   ART\   CHT\   VMC\
 ```
 
-Game images are `.iso` files in `DVD\` (or `CD\` for CD-sized titles);
-OPL lists whatever it finds there.
+You can start it two ways:
 
-### conf_apps.cfg (so the app shows up)
+1. **From FMCB, FHDB or wLaunchELF.** Point it at
+   `mass0:/APPS/OPL-RA.ELF`. This way always works.
+2. **From the Apps list of your OPL.** Add one line to `conf_apps.cfg`
+   in the root of the stick:
 
-`conf_apps.cfg` lives in the **root** of the config device and lists the
-apps OPL shows under **Apps**. One `Name=path` per line. The path prefix
-must match the device:
+   ```
+   OPL+RA=mass0:APPS/OPL-RA.ELF
+   ```
 
-```
-OPL+RA=mass0:APPS/OPL-RA.ELF
-OPL+RA debug=mass0:APPS/OPL-RA-debug.ELF
-```
+   On an SMB share the line is `OPL+RA=smb0:APPS\OPL-RA.ELF`. Save the
+   file as plain ASCII with CRLF line endings.
 
-- USB / block devices: `mass0:APPS/OPL-RA.ELF` (forward slashes)
-- SMB share: `smb0:APPS\OPL-RA.ELF` (back slashes)
-- Internal HDD: `hdd0:...`
+If **OPL+RA** does not appear under Apps, your OPL reads its settings
+from another device. Start the ELF the first way.
 
-Save it as plain ASCII with normal (CRLF) line endings — a mangled file
-(everything on one line, stray characters) makes the entries disappear.
+## The menu items
 
-**If the OPL+RA app does not appear under Apps:** OPL is reading its
-configuration from a different device than the one holding
-`conf_apps.cfg`. Point OPL at the right device in
-**Settings → (OPL) → save/config device**, or just launch the ELF
-directly (below), which does not need `conf_apps.cfg` at all.
-
-### The two ways to launch
-
-1. **Directly from FMCB/FHDB/wLaunchELF:** point it at
-   `mass0:/APPS/OPL-RA.ELF` (or the `smb0:` / `hdd0:` path). It boots
-   like normal OPL. `conf_apps.cfg` is not involved.
-2. **As an app inside a base OPL:** the base OPL reads `conf_apps.cfg`
-   and shows **OPL+RA** under Apps; selecting it launches the RA build.
-   This needs the config-device note above to be right.
-
-Launching directly (option 1) is the most reliable and is recommended if
-the app entry ever fails to appear.
-
-## Notifications
-
-The RA menu items report their result as an on-screen notice in the top
-right corner, and they do so regardless of OPL's **Notifications**
-setting (which is off by default). Turning that setting on only adds
-OPL's own notices.
-
-## The two menu items
-
-Highlight a game in the list and open its context menu. Two items:
+Select a game and press △. You get two new items.
 
 ### RA: test PC connection
 
-Broadcasts for up to 3 seconds and reports whether the PC client
-answered. Use it to confirm the network path before playing.
+Use it when you want to know whether the console reaches the client.
 
-- Success: `PC client found at 192.168.1.87 xerabora/1.0.0` /
-  `Reply in N ms, console 192.168.1.142`
-- No client: `No PC client answered within 3 seconds` — check that the
-  client is running and UDP 18194 is open on the PC.
-- No network: `The console could not open a network socket` — check the
-  cable and the ETH device in Network settings.
+| On the TV | What to do |
+|---|---|
+| `PC client found at 192.168.1.87 xerabora/2.3.0` | Nothing. The connection works. |
+| `No PC client answered within 3 seconds` | Start the client. Allow inbound UDP 18194 in the computer's firewall. |
+| `The console could not open a network socket` | Check the cable and OPL's Network settings. |
 
 ### RA: check game support
 
-Hashes the selected image and asks the PC whether RetroAchievements
-knows it. This also downloads the watch list the console needs, so run
-it once per game, before you start it (the list is saved next to the
-game afterwards). A game you never checked, or one RetroAchievements
-does not know, starts as plain OPL: no telemetry, and the client shows
-nothing for it. That is by design, not a fault.
+Run it once per game, before you start the game. A game you never
+checked starts as plain OPL and earns nothing.
 
-- Supported: `<game title>: N achievements` — you are ready to play.
-- Unsupported: `RetroAchievements does not know this image`.
-- Client busy identifying: `The PC is still identifying the image` — try
-  again in a few seconds.
-- No answer: `The PC client did not answer` / `Error 2`. Run "test PC
-  connection".
-- Anything else: `The check did not finish` / `Error <n>`. Run the check
-  again. If it fails the same way, report the error number.
+| On the TV | What to do |
+|---|---|
+| `<game title>: N achievements` | Start the game. |
+| `RetroAchievements does not know this image` | Nothing. The game plays without achievements. |
+| `The PC is still identifying the image` | Try again in a few seconds. |
+| `The PC client did not answer` / `Error 2` | Run **RA: test PC connection**. |
+| `The check did not finish` / `Error <n>` | Run the check again. If it fails the same way, report the number. |
+
+You see these messages even when **Notifications** is off in OPL's
+settings.
 
 ## Playing from the original disc
 
-Two more items live in OPL's **main menu** (press START in the game list):
+Put the disc in the drive and press START in the game list. OPL's main
+menu has two more items.
 
-### RA: check disc support
+1. **RA: check disc support.** Run it once per disc. If you see `The
+   disc could not be read`, check the disc and the tray and try again.
+   A disc the console cannot start from its own browser will not work
+   here either.
+2. **RA: launch disc.** The game starts and you earn achievements as
+   from a stick.
 
-Reads `SYSTEM.CNF` and the boot executable off the disc through the
-console's own driver, hashes them and asks the PC, exactly like the
-image check. Run it once per disc; the watch list is then in memory (and
-saved next to your other games when a USB stick or share is available).
+With a real disc you cannot use OPL's virtual memory cards, its
+compatibility patches or the power-off button combo. START+SELECT still
+leaves the game.
 
-- `The disc could not be read` / `Error <n>`: no disc, an open tray, or
-  a disc the drive could not read. Check the disc and try again. If the
-  console does not boot it from its own browser either, it is the disc or
-  the laser, not the software. When you report it, give the error
-  number.
+**Experimental.** A disc game that cannot start may freeze the console
+on a black screen until you switch the power off. We know one:
+Transformers: The Game (`SLUS_216.02`). Shadow of the Colossus ran a
+full session from the disc.
 
-### RA: launch disc
+## While you play
 
-Boots the disc under OPL's in-game hooks. Telemetry and unlocks then work
-as from USB. Not available in this mode: OPL's virtual memory cards,
-per-game compatibility patches, and the in-game power-off combo. START+SELECT to leave the game works.
+- Keep the client running. You can restart it in the middle of a game.
+- You get each achievement on the client's page, on your profile, and
+  as a short gold flash on the TV.
+- Some games have more achievements than a real console can follow.
+  After the check you see how many of them you cannot earn.
 
-Tested with Shadow of the Colossus: identified, launched, 60 snapshots a
-second for a full session, unlocks from the disc.
+## The client
 
-**Experimental.** A game this mode cannot boot may hang the console hard:
-black screen, the reset button does nothing, only a power cycle helps.
-Known case: Transformers: The Game (`SLUS_216.02`) -- the same disc
-hashes and is identified fine, the game itself never starts. Games from
-USB are unaffected.
+You use the client as a page in your browser. Sign in on **SETTINGS**
+with your RetroAchievements login and password, then paste the Web API
+key from your RA profile settings ("Keys"). You need the login to earn
+achievements and the key to see your library, leaderboards and profile.
 
-## Playing and unlocking
-
-Start the game normally from OPL. If you checked it (above), the in-game
-hook begins streaming memory snapshots to the PC after a short delay; if
-you did not, or RetroAchievements does not know the game, it runs as
-plain OPL and the client stays quiet. Keep the PC client
-running: it evaluates the snapshots and unlocks achievements on the
-server as you earn them, exactly like an emulator. An unlock shows on
-the client's page and, on the console, as a short gold flash over the
-game. The client may be started or restarted while the game runs; it
-picks the console up from its stream.
-
-The console follows pointer chains as it reads, so achievements behind
-one unlock like any other. A PS2 game needing more than 512 chains (256
-for a PS1 game) keeps its direct reads and loses the rest; the client
-reports how many.
-
-## The PC client
-
-Start it and it opens its page in your browser. The page is the whole
-interface: the client has no window of its own. Sign in on the
-**SETTINGS** tab and paste the Web API key from your RetroAchievements
-profile settings ("Keys"): the login is for unlocks, the key fills the
-library, leaderboards and profile, and drives the following described
-below. Both are saved in your user profile (`%LOCALAPPDATA%\xerabora` on
-Windows, `~/.config/xerabora` on Linux and macOS).
-
-Five tabs: **LIVE**, **LIBRARY**, **GAME**, **BOARDS** (leaderboards
-with live trackers; softcore, so no entries are posted) and **SETTINGS**
-(login, key, the network switch, the TV notice switch, the theme: NEON
-CLASSIC or 8-BIT, kept in each browser like the language; `#theme=8bit`
-in the address does the same for one window). The language menu sits in the header
-next to your name, the FOLLOW MY PLAY switch at the top of LIVE, and the
-red QUIT button in the footer.
-
-**What LIVE shows.** It follows whatever you are playing, from one of two
-sources:
-
-- *The console.* When a PS2 with OPL-RA streams, LIVE is that game as
-  the console sees it: measured progress (3 of 10), UP NEXT by the median
-  time players take, missables you are about to lose, live leaderboard
-  trackers, and a CONSOLE panel with the link, the snapshot rate, the
-  losses and the rich presence line the game is sending. Unlocks happen
-  here, with a toast, a sound and the gold flash on the TV; UNLOCK ON
-  THE TV on SETTINGS turns the flash off for a game whose picture it
-  breaks. The console always has priority.
-- *Your account elsewhere.* When no console streams, LIVE follows your
-  RetroAchievements account: start a game in any emulator that has
-  RetroAchievements turned on, and within half a minute the page shows
-  that game, your unlocks in it, UP NEXT and the missable warnings, with
-  a FOLLOWING panel: the rich presence line, the platform, whether the
-  server sees you playing right now, and the unlocks of this session.
-  No clock and no hardware numbers: there is no hardware.
-  New unlocks land as a toast and a sound. The client asks the Web API
-  every 20 seconds. Measured progress and trackers do not exist in this
-  mode; they need a memory source. The switch is FOLLOW MY PLAY at the
-  top of LIVE, on by default.
-
-The header of LIVE counts achievements and points, earned and total,
-for the game that is on, and a strip below it shows the time the set
-costs by other players' medians: when it is beaten, when it is full,
-where you stand, and how many missables are still open. A set with
-subsets lists each subset under its own heading. When the console goes quiet for ten seconds the
-link is marked lost, the session clock stops, and following takes LIVE
-back if it is on.
-
-The source is named under the title: CONSOLE with its address, or
-EMULATOR through RetroAchievements. Under the strip, ACHIEVEMENTS and
-LEADERBOARDS are two sub-tabs, and a third, CONSOLE, while a console
-is the source. ACHIEVEMENTS has
-the same filters and orders as GAME: all, locked, unlocked, missable,
-progression, win condition; author order, progression path, median
-time, rarity. They sit in a drawer: the thin bar above the list shows
-the current choice, and FILTER slides the drawer in from the right. It comes as a list, each row with its median unlock time,
-its rarity and its RetroPoints, or as GRID: the badges alone, the way
-the site shows a set, with the words in the tooltip. A click on a row
-opens the players' comments under it, from the Web API. An unlocked
-badge wears a ring for the mode it was earned in: blue softcore, gold
-hardcore, half and half when both. LEADERBOARDS lists the live trackers
-and the set's boards. CONSOLE holds everything about the hardware: the
-link, the serial, the snapshot rate, the losses, the watch list, the
-session clock, the hash, and the console's own counters from the
-telemetry header: link mode (speed and duplex), the share of a frame
-the EE spends reading, frames the EE skipped, torn copies it caught,
-send time and errors, the receive FIFO depth. The RESET CONSOLE button
-sits there too. The same LIST / GRID choice sits on GAME; the page
-remembers both.
-
-**For a stream.** The STREAM button in the header turns the page into
-one screen: the game's head with the source named under the title
-(the console and its address, or the emulator through
-RetroAchievements), the count and the points, and the achievements
-with the same filters, orders and LIST / GRID choice as LIVE. Nothing
-else, and nothing to click but BACK TO TABS. Capture that window in
-OBS, or keep it on a second screen.
-
-**On a phone or a second screen.** The page is served to this PC only
-until you press OPEN TO THE NETWORK on SETTINGS. The tab then shows an
-address such as `http://192.168.1.5:18280/`; type it into any phone,
-tablet or PC on the same Wi-Fi and add the page to the home screen. Up to
-four pages can watch at once, all live. Other devices see everything;
-the login, the key, the network and TV notice switches, FOLLOW MY PLAY
-and QUIT work only from the PC that runs the client. On Windows, allow `xerabora.exe` through the firewall
-when it asks (private networks). The setting is remembered between runs.
-On a narrow screen the tabs sit along the bottom.
-
-**Exiting.** About 15 seconds after the last page is closed, on the PC,
-a phone or in OBS, the client exits by itself and says so in the log.
-Keep one page open while you play. The red QUIT in the footer exits at
-once. On a machine that runs the client as a service (a home server
-under systemd, say) start it with `--server`: the pages then come and
-go and the client stays up until the service stops it. One
-copy runs at a time; a second start opens the running copy's page.
-Everything the client does is also in `xerabora.log` next to the saved
-login.
-
-Useful flags:
-
-- `--console`: open a console window for this run (Windows).
-- `--logout`: forget the saved token.
-- `--port N`: listen on a different UDP port (default 18194).
-- `--server`: do not exit when the last page closes; for a service.
-- `--obs DIR`: write stream labels and `data.json` for OBS.
-- `--ui-file PATH`: serve the page from a file, for working on it.
-
-On Windows the client needs an inbound firewall rule for UDP (the
-installer/first run usually prompts; if broadcasts never arrive, add an
-"Allow inbound UDP" rule for `xerabora.exe`, all ports, on the active
-profile).
+Tabs, settings, sounds and command-line options are in
+[CLIENT.md](CLIENT.md).
 
 ## Games on an MMCE device
 
-An MMCE device (SD2PSX, MemCard PRO2 and others on a firmware with
-MMCE mode) sits in the memory card slot and serves the `.iso` images
-on its SD card, laid out as on a stick: `DVD/`, `CD/`, and `RA/` for
-the watch lists. Turn it on once in OPL: **Settings → MMCE Settings →
-MMCE Start Mode: Auto**, Slot: Auto, then Save Changes. The games show
-up on their own **MMCE Games** page, and the RA menu items work there
-as on USB. On an in-game reset the device switches to its boot card;
-**IGR Bootcard Slot(s)** in the same dialog picks which slots.
+An MMCE device (SD2PSX, MemCard PRO2 and others) sits in the memory
+card slot and holds your `.iso` images on its SD card, in the same
+folders as a stick: `DVD/` and `CD/`.
 
-Videos may stutter: an MMCE reads slower than a clean FMV needs.
-Achievements do not depend on it.
+Turn it on once in OPL: **Settings → MMCE Settings → MMCE Start Mode:
+Auto**, Slot: Auto, then **Save Changes**. Your games appear on the
+**MMCE Games** page, and both RA menu items work there.
+
+Videos in a game may stutter from an MMCE device. Achievements do not
+depend on it.
 
 ## PS1 games through POPStarter
 
-OPL-RA lists `POPS/<name>.VCD` on a USB stick next to the PS2 games,
-marked **PS1**. The game runs in Sony's PS1 emulator through
-POPStarter, and the achievements come from the game's PS1 set.
+OPL-RA lists PS1 games from `POPS/` on a USB stick next to your PS2
+games, marked **PS1**. You earn the achievements of the game's PS1 set.
 
-What goes in `POPS/` on the stick, next to `DVD/` and `CD/`:
+Put these in `POPS/` on the stick, next to `DVD/` and `CD/`:
 
 - `POPSTARTER.ELF`, krHACKen's POPStarter r13, with its files.
-- `POPS.ELF` and `POPS_IOX.PAK`, Sony's emulator. Not ours to give;
-  find them yourself.
-- The game as `<name>.VCD`. cue2pops makes one from a bin/cue.
-- For an exFAT drive, MX4SIO, iLink or an exFAT HDD: the BDMAssault
-  driver pairs, `usbd.irx.<variant>` and `usbhdfsd.irx.<variant>`.
+- `POPS.ELF` and `POPS_IOX.PAK`, Sony's emulator. We cannot give them
+  to you; find them yourself.
+- Each game as `<name>.VCD`. cue2pops makes one from a bin/cue.
 
-Then as with a PS2 game: **RA: check game support** once, launch. OPL
-writes `POPS/XX.<name>.ELF` and `POPS/MODULE_9.IRX` (a `MODULE_9.IRX`
-of yours gets overwritten) and starts POPStarter. The telemetry begins
-25 seconds after the launch; the first request earlier than that leaves
-the screen black. Unlocks show on the client's page as usual; there is
-no gold flash under POPS yet.
+Then do as with a PS2 game: **RA: check game support** once, then start
+the game. OPL writes `POPS/XX.<name>.ELF` and `POPS/MODULE_9.IRX`; a
+`MODULE_9.IRX` of your own gets overwritten.
 
-A FAT32 stick works with POPStarter's own driver. An exFAT drive needs
-the `usbexfat` pair: turn on **Settings → PS1 USB drive is exFAT**, and
-OPL copies the pair to `mc0:/POPSTARTER/` before the launch, and takes
-it off again when the setting is off. One setting for every USB device,
-so switch it when you change drives. OPL cannot tell the two formats
-apart, and the pair stalls the emulator on its first video from a FAT32
-stick.
+What differs from a PS2 game:
 
-MX4SIO, iLink and an exFAT HDD get their pair on the card the same way;
-we have not run those three ourselves. Not covered: PS1 games on an
-MMCE device, an APA-formatted HDD or a share, and a second device of
-the same kind.
+- Achievements start 25 seconds after the game does.
+- You see each achievement on the client's page. The TV does not flash
+  under POPStarter yet.
+
+**If your stick is exFAT,** turn on **Settings → PS1 USB drive is
+exFAT**. Turn it off again for a FAT32 stick: with the setting on, a
+game from a FAT32 stick stalls on its first video. The stick also needs
+the BDMAssault files `usbd.irx.usbexfat` and `usbhdfsd.irx.usbexfat` in
+`POPS/`.
+
+Not covered: PS1 games on an MMCE device, an APA-formatted HDD or a
+share. MX4SIO, iLink and an exFAT HDD should work like an exFAT stick;
+we have not run them.
 
 ## Running from USB only (no share)
 
-This works. The console brings the network up on demand when you use a
-RA menu item, independent of any SMB share:
-
-- The watch list is saved next to the game on the USB device (and, if a
-  share exists, a second copy there).
-- The diagnostic log falls back to `RA/hashes.txt` on the USB device
-  when there is no share.
-- With no SMB session, the console has *more* free network
-  sockets, not fewer.
-
-Requirement is only a configured ETH adapter with an IP. If you boot
-purely from USB, still set up Network settings once so the console has
-an address (DHCP is enough).
-
-## Troubleshooting
-
-For a clean reset of everything and what to collect before opening an
-issue, see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
-
-| Symptom | Cause / fix |
-|---|---|
-| OPL+RA not listed under Apps | `conf_apps.cfg` is on a different device than OPL's config device, uses the wrong path prefix, or is malformed. Fix the path/device, or launch the ELF directly. |
-| No on-screen messages at all | Turn on **Notifications** and cold-boot. |
-| "test" works, "check" says no answer | Client not running, or not on the same subnet with **RA client IP** unset. |
-| "could not open a network socket" | ETH device off/misconfigured, or no cable/link. |
-| Client shows nothing when you press a menu item | Windows firewall blocking inbound UDP to `xerabora.exe`. |
-| Game starts, client shows nothing | You did not run "check game support" on it, or RetroAchievements does not know the image. Check it once; if the notice says the image is unknown, the game plays without achievements. |
-| Achievements don't unlock in game | Client must stay running; run "check game support" once first so the watch list is loaded. |
-| Game from a share stops loading after about a minute | A game with an achievement set does not run from a share yet. Put the image on a USB stick or use the disc. |
-| Unlock on the page, no flash on the console | Look for `console acknowledged unlock notice` in `xerabora.log`. Missing: the notice never reached the console, check that both are on the same subnet. Present: the console got it; report the game. |
-| Page says the port is busy | Another copy of the client holds UDP 18194. QUIT it from its footer, or end it in Task Manager. |
-| Game breaks with the in-game reset on: items missing, inputs dead (Sly Cooper does this) | Turn on **Mode 6** in the game's compatibility settings. Achievements keep working without the IGR. |
+You need no network share. Set up **Network settings** in OPL once so
+the console has an address, and keep everything on the stick.
 
 ## Console behind a router
 
-A router does not pass the console's broadcast. This is the case when the
-PS2 sits behind a Raspberry Pi that shares its Wi-Fi over Ethernet, and
-the client runs on a PC in the home network.
+If the console and the computer are on different networks, the console
+cannot find the client by itself. A PS2 behind a Raspberry Pi that
+shares its Wi-Fi is the usual case. Give the console the computer's
+address:
 
 1. In OPL open **Settings → Network settings**.
-2. Set **RA client IP** to the PC's address. `0.0.0.0` means broadcast
-   only, the default.
-3. Press **OK** at the bottom of the dialog, then **Save changes**.
-4. Reopen Network settings and check the address stayed.
-5. Run **RA: test PC connection**.
+2. Set **RA client IP** to the computer's address.
+3. Press **OK**, then **Save changes**.
+4. Run **RA: test PC connection**.
 
-The console sends to this address and to the broadcast, and the client
-answers the address the datagram came from. The router needs no port
-forwarding. Both sides must be 1.1.0 or newer.
-
-The second way is to run the client on the router itself, in the
-console's subnet. Then nothing needs setting.
+You need no port forwarding on the router.
 
 ## Notes and limits
 
-- OPL-RA carries no cheat engine and reads no `CHT/` files; stock OPL
-  is for play with cheats.
-- A console on another subnet needs **RA client IP** set; a router does
-  not pass the broadcast.
-- Mode 6 turns the in-game reset off and keeps the achievements. RESET
-  CONSOLE from the client needs the IGR, so it does nothing in that mode.
-- Images may be named `Title.iso` or the OPL Manager way,
-  `SLUS_123.45.Title.iso`. ZSO/UL images and ELFs outside the image root
-  are not covered.
-- A game with an achievement set does not run from a network share yet:
-  it boots, the console connects, and about a minute in it stops
-  loading. The telemetry and the SMB stream share one network
-  controller. Games without a set run from a share as before.
-- Games that load their own network modules (DEV9/SMAP) may take the
-  interface away from the telemetry when launched from a disc; from USB
-  the same games are fine.
-- Games without `libpad` may not start telemetry (the hook rides the
-  in-game reset path).
-- PS1 games: tested from USB (FAT32 and exFAT); no gold flash under
-  POPS; the telemetry starts 25 seconds in.
+- A game with achievements does not run from a network share yet: it
+  stops loading about a minute in. Games without achievements run from
+  a share as before.
+- OPL-RA has no cheats and reads no `CHT/` files. Use stock OPL to play
+  with cheats.
+- If a game breaks with the in-game reset on (items missing, buttons
+  dead; Sly Cooper does this), turn on **Mode 6** in the game's
+  compatibility settings. You keep the achievements. RESET CONSOLE in
+  the client does nothing in that mode.
+- Name your images `Title.iso` or `SLUS_123.45.Title.iso`. ZSO and UL
+  images and HDL partitions do not work.
+- A few games take over the network when started from a disc, and the
+  achievements stop. The same games work from a stick.
+- In a few games the achievements never start. Report the game.
+- Achievements are softcore only.
+
+## Something does not work
+
+See [Before you report a problem](TROUBLESHOOTING.md).

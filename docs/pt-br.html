@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>xeRAbora · RetroAchievements on a real PlayStation 2</title>
-<meta name="description" content="RetroAchievements on a real PlayStation 2: a patched Open PS2 Loader streams the game's memory to a PC client that unlocks achievements on your profile. ISO or the original disc, no emulator. Also a RetroAchievements client for emulator play.">
+<meta name="description" content="RetroAchievements on a real PlayStation 2. Play PS2 games through a patched Open PS2 Loader and PS1 games through POPStarter, and earn achievements on your profile. No emulator.">
 <link rel="canonical" href="https://hacan359.github.io/xerabora/pt-br.html">
 <link rel="alternate" hreflang="en" href="https://hacan359.github.io/xerabora/">
 <link rel="alternate" hreflang="pt-BR" href="https://hacan359.github.io/xerabora/pt-br.html">
@@ -14,11 +14,11 @@
 <meta property="og:site_name" content="xeRAbora">
 <meta property="og:url" content="https://hacan359.github.io/xerabora/">
 <meta property="og:title" content="xeRAbora: RetroAchievements on a real PlayStation 2">
-<meta property="og:description" content="Your library, what to chase next, missable warnings, leaderboards and rank in one window, and a live view of the console. Unlock on the original PS2 through a patched Open PS2 Loader.">
+<meta property="og:description" content="RetroAchievements on a real PlayStation 2. Play PS2 games through a patched Open PS2 Loader and PS1 games through POPStarter, and earn achievements on your profile. No emulator.">
 <meta property="og:image" content="https://hacan359.github.io/xerabora/banner.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="xeRAbora: RetroAchievements on a real PlayStation 2">
-<meta name="twitter:description" content="Your library, what to chase next, missable warnings, leaderboards and rank in one window, and a live view of the console. Unlock on the original PS2 through a patched Open PS2 Loader.">
+<meta name="twitter:description" content="RetroAchievements on a real PlayStation 2. Play PS2 games through a patched Open PS2 Loader and PS1 games through POPStarter, and earn achievements on your profile. No emulator.">
 <meta name="twitter:image" content="https://hacan359.github.io/xerabora/banner.png">
 <meta name="color-scheme" content="dark light">
 <script type="application/ld+json">
@@ -476,7 +476,8 @@
       <a href="#how">Como funciona</a>
       <a href="#need">What you need</a>
       <a href="#start">Como começar</a>
-      <a href="#nops2">Without a PS2</a>
+      <a href="#trouble">Problemas</a>
+      <a href="#demo">Demo</a>
       <a href="#stream">Streaming</a>
       <a href="#faq">FAQ</a>
       <a href="https://github.com/hacan359/xerabora">GitHub</a>
@@ -493,18 +494,18 @@
     <div class="hero-art"><canvas id="wordmark" aria-label="xeRAbora"></canvas></div>
       <div class="hero-copy">
         <h1>RetroAchievements on a <span>real</span> PlayStation&nbsp;2.</h1>
-        <p class="lede">A patched Open PS2 Loader sends the game's memory to your PC every frame. xeRAbora checks it against the achievement set, unlocks the achievement on your RetroAchievements profile and flashes the TV gold. No emulator.</p>
+        <p class="lede">Jogue no console e ganhe conquistas no seu perfil do RetroAchievements. Os jogos de PS2 rodam com um Open PS2 Loader modificado, os de PS1 com o POPStarter. A TV pisca em dourado a cada conquista. Sem emulador.</p>
         <div class="hero-cta">
           <a class="btn primary" href="https://github.com/hacan359/xerabora/releases/latest">Baixar v2.3.0</a>
           <a class="btn" href="#start">Como começar</a>
         </div>
         <div class="hero-meta">
+          <span>Jogos de <b>PS2</b> e <b>PS1</b></span>
           <span><b>ISO</b> or the original <b>disc</b></span>
           <span><b>Softcore</b></span>
           <span><b>Windows</b> / <b>Linux</b> / <b>macOS</b>, um arquivo</span>
           <span><b>Android</b>, sem PC</span>
         </div>
-        <p class="hero-alt"><b>No PS2 at hand?</b> The same client follows your play on any emulator with RetroAchievements. <a href="#nops2">Without a PS2</a></p>
       </div>
       <img class="shot hero-shot" src="screenshots/console.png" width="1600" height="1000" alt="xeRAbora em um PC e em um celular enquanto o console roda Need for Speed: Underground 2">
   </div>
@@ -514,10 +515,11 @@
   <div class="wrap">
     <div class="section-head">
       <span class="eyebrow gold">Como funciona</span>
-      <h2>The PS2 plays, the PC checks, the TV flashes.</h2>
+      <h2>Você joga, o xeRAbora observa, a TV pisca.</h2>
+      <p>Você joga no console como sempre. O xeRAbora, no seu PC ou celular, acompanha o jogo e registra cada conquista no seu perfil do RetroAchievements. A TV pisca em dourado quando você ganha uma.</p>
     </div>
     <div class="scheme">
-      <svg viewBox="0 0 1000 350" role="img" aria-label="The PS2 sends the game's memory to xeRAbora on the PC every frame; xeRAbora sends the unlock to RetroAchievements and a notice back to the console, which flashes the TV gold.">
+      <svg viewBox="0 0 1000 350" role="img" aria-label="Você joga no PS2. O xeRAbora, no seu PC ou celular, acompanha o jogo e registra cada conquista no RetroAchievements. A TV pisca em dourado.">
         <!-- PS2 + TV -->
         <g transform="translate(70 20)">
           <rect x="10" y="0" width="140" height="96" rx="8" fill="#1A1F2B" stroke="#3A4256" stroke-width="2"/>
@@ -532,7 +534,7 @@
           <circle cx="146" cy="146" r="3" fill="#3D8BFF"/>
         </g>
         <text class="t" x="150" y="210" text-anchor="middle">Seu PS2</text>
-        <text class="s" x="150" y="234" text-anchor="middle">OPL-RA runs the game</text>
+        <text class="s" x="150" y="234" text-anchor="middle">você joga aqui</text>
 
         <!-- PC -->
         <g transform="translate(410 44)">
@@ -547,7 +549,7 @@
           <path d="M-6 104 H186 L178 116 H2 Z" fill="#3A4256"/>
         </g>
         <text class="t" x="500" y="210" text-anchor="middle">xeRAbora</text>
-        <text class="s" x="500" y="234" text-anchor="middle">rcheevos checks the rules</text>
+        <text class="s" x="500" y="234" text-anchor="middle">no seu PC ou celular</text>
 
         <!-- RA: trophy -->
         <g transform="translate(850 100)">
@@ -560,140 +562,23 @@
           <rect x="-18" y="32" width="36" height="8" rx="2" fill="#E0A526"/>
         </g>
         <text class="t" x="850" y="210" text-anchor="middle">RetroAchievements</text>
-        <text class="s" x="850" y="234" text-anchor="middle">the unlock on your profile</text>
+        <text class="s" x="850" y="234" text-anchor="middle">your profile</text>
 
         <!-- forward arrows -->
         <line class="ar" x1="250" y1="110" x2="392" y2="110"/>
         <polygon class="ah" points="402,110 390,104 390,116"/>
-        <text class="al" x="322" y="96" text-anchor="middle">game memory</text>
-        <text class="al" x="322" y="132" text-anchor="middle">every frame</text>
+        <text class="al" x="322" y="96" text-anchor="middle">acompanha</text>
+        <text class="al" x="322" y="132" text-anchor="middle">o jogo</text>
 
         <line class="ar" x1="600" y1="110" x2="774" y2="110"/>
         <polygon class="ah" points="784,110 772,104 772,116"/>
-        <text class="al" x="690" y="96" text-anchor="middle">unlock</text>
+        <text class="al" x="690" y="96" text-anchor="middle">conquista</text>
 
         <!-- return -->
         <path class="ag" d="M500 256 C 500 318, 150 318, 150 262"/>
         <polygon class="ahg" points="150,252 144,266 156,266"/>
         <text class="gl" x="325" y="336" text-anchor="middle">gold flash on the TV</text>
       </svg>
-    </div>
-    <div class="detail">
-      <figure>
-        <span class="eyebrow gold">Once per game, in the OPL menu</span>
-        <div class="diagram">
-          <svg viewBox="0 0 760 400" role="img" aria-label="Sequence before the game starts: the console hashes the image and sends the hash to the PC; the PC asks retroachievements.org for the set, derives the addresses, and returns the watch list to the console.">
-            <defs>
-              <marker id="ah1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="currentColor"/></marker>
-              <marker id="ah1g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="var(--gold)"/></marker>
-            </defs>
-            <!-- lane heads -->
-            <rect class="d-gold" x="40" y="16" width="180" height="46" rx="8"/>
-            <text class="d-t" x="130" y="37" text-anchor="middle">PlayStation 2</text>
-            <text class="d-s" x="130" y="53" text-anchor="middle">OPL-RA menu</text>
-            <rect class="d-box" x="290" y="16" width="180" height="46" rx="8"/>
-            <text class="d-t" x="380" y="37" text-anchor="middle">PC</text>
-            <text class="d-s" x="380" y="53" text-anchor="middle">xeRAbora</text>
-            <rect class="d-box" x="540" y="16" width="180" height="46" rx="8"/>
-            <text class="d-t" x="630" y="37" text-anchor="middle">retroachievements.org</text>
-            <text class="d-s" x="630" y="53" text-anchor="middle">server</text>
-            <line class="d-life" x1="130" y1="62" x2="130" y2="386"/>
-            <line class="d-life" x1="380" y1="62" x2="380" y2="386"/>
-            <line class="d-life" x1="630" y1="62" x2="630" y2="386"/>
-
-            <!-- 1 hash -->
-            <rect class="d-box" x="60" y="82" width="140" height="34" rx="6"/>
-            <text class="d-s" x="130" y="104" text-anchor="middle">hash the image</text>
-            <!-- 2 send hash -->
-            <line class="d-a" x1="130" y1="140" x2="376" y2="140" marker-end="url(#ah1)"/>
-            <text class="d-s" x="253" y="132" text-anchor="middle">hash · UDP</text>
-            <!-- 3 ask server -->
-            <line class="d-a" x1="380" y1="182" x2="626" y2="182" marker-end="url(#ah1)"/>
-            <text class="d-s" x="503" y="174" text-anchor="middle">which game is this?</text>
-            <!-- 4 set -->
-            <line class="d-a" x1="630" y1="224" x2="384" y2="224" marker-end="url(#ah1)"/>
-            <text class="d-s" x="507" y="216" text-anchor="middle">achievement set</text>
-            <!-- 5 derive -->
-            <rect class="d-box" x="300" y="246" width="160" height="50" rx="6"/>
-            <text class="d-s" x="380" y="266" text-anchor="middle">derive every address</text>
-            <text class="d-s" x="380" y="284" text-anchor="middle">the set reads</text>
-            <!-- 6 watch list -->
-            <line class="d-ag" x1="380" y1="322" x2="134" y2="322" marker-end="url(#ah1g)"/>
-            <text class="d-gt" x="257" y="314" text-anchor="middle">watch list + counts</text>
-            <!-- 7 notice -->
-            <rect class="d-gold" x="50" y="340" width="160" height="34" rx="6"/>
-            <text class="d-gt" x="130" y="362" text-anchor="middle">notice on the TV</text>
-          </svg>
-        </div>
-        <figcaption>RA: check game support. The PC turns the achievement set into a list of memory addresses for the console.</figcaption>
-      </figure>
-      <figure>
-        <span class="eyebrow gold">Every frame of the game</span>
-        <div class="diagram">
-          <svg viewBox="0 0 1000 380" role="img" aria-label="Data path during play: the EE core reads the watched addresses every frame, passes the snapshot to raudp on the IOP over SIF DMA, raudp sends UDP frames through the network driver, skipping the TCP/IP stack, to xeRAbora on the PC, which runs rcheevos and reports unlocks to retroachievements.org. The unlock notice returns to the console, which flashes the TV through the GS.">
-            <defs>
-              <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="currentColor"/></marker>
-              <marker id="ah2g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="var(--gold)"/></marker>
-            </defs>
-            <!-- zones -->
-            <rect class="d-zone" x="12" y="14" width="580" height="352" rx="12"/>
-            <text class="d-zt" x="30" y="36">PLAYSTATION 2</text>
-            <rect class="d-zone" x="624" y="14" width="190" height="352" rx="12"/>
-            <text class="d-zt" x="642" y="36">YOUR PC</text>
-            <text class="d-zt" x="850" y="36">INTERNET</text>
-
-            <!-- skipped stack -->
-            <rect class="d-skip" x="226" y="54" width="340" height="42" rx="8"/>
-            <text class="d-m" x="396" y="80" text-anchor="middle">game's TCP/IP stack (lwIP): not used</text>
-
-            <!-- EE -->
-            <rect class="d-gold" x="34" y="120" width="160" height="84" rx="8"/>
-            <text class="d-t" x="114" y="146" text-anchor="middle">EE · game</text>
-            <text class="d-s" x="114" y="168" text-anchor="middle">ee_core reads the</text>
-            <text class="d-s" x="114" y="184" text-anchor="middle">watch list at VBLANK</text>
-            <!-- IOP -->
-            <rect class="d-box" x="226" y="120" width="160" height="84" rx="8"/>
-            <text class="d-t" x="306" y="146" text-anchor="middle">IOP · raudp</text>
-            <text class="d-s" x="306" y="168" text-anchor="middle">builds UDP frames</text>
-            <text class="d-s" x="306" y="184" text-anchor="middle">by hand</text>
-            <!-- SMAP -->
-            <rect class="d-box" x="416" y="120" width="150" height="84" rx="8"/>
-            <text class="d-t" x="491" y="146" text-anchor="middle">SMAP</text>
-            <text class="d-s" x="491" y="168" text-anchor="middle">network driver</text>
-            <text class="d-s" x="491" y="184" text-anchor="middle">Ethernet</text>
-            <!-- PC -->
-            <rect class="d-box" x="644" y="120" width="150" height="84" rx="8"/>
-            <text class="d-t" x="719" y="146" text-anchor="middle">xeRAbora</text>
-            <text class="d-s" x="719" y="168" text-anchor="middle">rcheevos checks</text>
-            <text class="d-s" x="719" y="184" text-anchor="middle">each snapshot</text>
-            <!-- RA -->
-            <rect class="d-box" x="842" y="120" width="146" height="84" rx="8"/>
-            <text class="d-t" x="915" y="146" text-anchor="middle">RetroAchievements</text>
-            <text class="d-s" x="915" y="168" text-anchor="middle">your profile</text>
-            <text class="d-s" x="915" y="184" text-anchor="middle">softcore</text>
-
-            <!-- forward arrows -->
-            <line class="d-a" x1="194" y1="162" x2="222" y2="162" marker-end="url(#ah2)"/>
-            <text class="d-m" x="210" y="230" text-anchor="middle">SIF DMA</text>
-            <line class="d-a" x1="386" y1="162" x2="412" y2="162" marker-end="url(#ah2)"/>
-            <line class="d-a" x1="566" y1="162" x2="640" y2="162" marker-end="url(#ah2)"/>
-            <text class="d-s" x="604" y="152" text-anchor="middle">UDP</text>
-            <text class="d-m" x="604" y="230" text-anchor="middle">1–9 packets</text>
-            <text class="d-m" x="604" y="246" text-anchor="middle">per frame</text>
-            <line class="d-a" x1="794" y1="162" x2="838" y2="162" marker-end="url(#ah2)"/>
-            <text class="d-s" x="816" y="152" text-anchor="middle">unlock</text>
-
-            <!-- return path -->
-            <polyline class="d-ag" points="719,204 719,300 200,300" marker-end="url(#ah2g)"/>
-            <text class="d-gt" x="460" y="290" text-anchor="middle">unlock notice (RAU1) → raudp → ee_core</text>
-            <!-- GS / TV -->
-            <rect class="d-gold" x="34" y="270" width="160" height="60" rx="8"/>
-            <text class="d-t" x="114" y="295" text-anchor="middle">GS · TV</text>
-            <text class="d-gt" x="114" y="315" text-anchor="middle">gold flash</text>
-          </svg>
-        </div>
-        <figcaption>Grey arrows run every frame, the gold path once per unlock.</figcaption>
-      </figure>
     </div>
   </div>
 </section>
@@ -718,8 +603,7 @@
     <div class="section-head">
       <span class="eyebrow gold">Como começar</span>
       <h2>Do download ao primeiro desbloqueio.</h2>
-      <p>Uma noite, um pendrive. Os painéis à direita são o que a página do cliente mostra em cada passo, com os números de uma sessão real.</p>
-      <p>Um desbloqueio precisa de três coisas, nesta ordem: o xerabora logado no PC, o jogo verificado uma vez pelo menu dele, e só então o jogo iniciado. O passo 5 é o que as pessoas pulam.</p>
+      <p>Cinco passos. Um jogo que você nunca verificou não ganha nada.</p>
     </div>
 
     <div class="steps">
@@ -728,9 +612,7 @@
         <div class="step-text">
           <span class="n"></span>
           <h3>Baixe dois arquivos</h3>
-          <p>Do <a href="https://github.com/hacan359/xerabora/releases/latest">último release</a>: <code>OPL-RA.ELF</code> para o console e <code>xerabora.exe</code> (Windows), <code>xerabora-linux-x86_64</code> (Linux) ou <code>xerabora-macos</code> (macOS) para o PC. O <code>SHA256SUMS</code> serve para conferir.</p>
-          <p>Num celular Android, instale o <code>xerabora-android.apk</code> no lugar do cliente para PC. O celular roda o cliente inteiro, então não precisa de PC, e os passos abaixo são os mesmos no app.</p>
-          <p>Você precisa de um PS2 com adaptador de rede que já rode o Open PS2 Loader (FMCB, FHDB ou parecido), seus jogos como imagens <code>.iso</code> (pendrive, HD interno por BDM, MMCE), jogos de PS1 como <code>.VCD</code> em <code>POPS/</code> num pendrive, ou o disco original, e um PC na mesma rede local com uma conta no <a href="https://retroachievements.org">RetroAchievements</a>.</p>
+          <p>Da <a href="https://github.com/hacan359/xerabora/releases/latest">versão mais recente</a>: <code>OPL-RA.ELF</code> para o console e o cliente para o seu computador. Em um celular Android, instale <code>xerabora-android.apk</code>; assim você não precisa de PC.</p>
         </div>
         <div class="step-vis">
           <pre class="files"><b>xerabora, último release</b>  <span class="c">github.com/hacan359/xerabora/releases</span>
@@ -741,9 +623,9 @@
       <div class="step">
         <div class="step-text">
           <span class="n"></span>
-          <h3>Ponha o loader junto dos seus jogos</h3>
-          <p><code>OPL-RA.ELF</code> é uma build completa do OPL, então ele vai onde seus apps do OPL já ficam. Num pendrive: uma pasta <code>APPS</code>, e uma linha no <code>conf_apps.cfg</code> na raiz para ele aparecer em <strong>Apps</strong>. Suas imagens continuam em <code>DVD</code> e <code>CD</code> como sempre.</p>
-          <div class="tip"><b>Notificações.</b> Os itens de menu RA avisam na tela independente do que diga a opção Notifications do OPL. Ligue ela (Settings → Notifications → On, Save Changes, e reinicie a frio) se você também quiser os avisos do próprio OPL.</div>
+          <h3>Inicie o OPL-RA no console</h3>
+          <p>Coloque <code>OPL-RA.ELF</code> onde está o seu OPL e inicie-o no lugar do OPL. É um OPL completo com a mesma lista de jogos.</p>
+          <p>Em um pendrive: uma pasta <code>APPS</code> e uma linha em <code>conf_apps.cfg</code>.</p>
         </div>
         <div class="step-vis">
           <pre class="files"><b>E:\</b>  <span class="c">(mass0:)</span>
@@ -760,9 +642,9 @@
       <div class="step">
         <div class="step-text">
           <span class="n"></span>
-          <h3>Inicie o xerabora no PC</h3>
-          <p>Rode. A página abre no seu navegador. Em AJUSTES, entre com seu login do RetroAchievements e cole a chave da Web API das configurações do seu perfil RA; o token e a chave ficam salvos no seu perfil (<code>%LOCALAPPDATA%\xerabora</code> ou <code>~/.config/xerabora</code>), a senha não. Depois ele escuta na porta UDP 18194 e espera.</p>
-          <p>Deixe rodando enquanto você joga. A aba AO VIVO mostra tudo abaixo; as mesmas linhas vão para o <code>xerabora.log</code> ao lado do login salvo. Se o Windows perguntar sobre o firewall, libere em redes privadas.</p>
+          <h3>Abra o xerabora e faça login</h3>
+          <p>A página dele abre no seu navegador. Em SETTINGS, faça login com seu usuário e senha do RetroAchievements e cole a chave da Web API das configurações do seu perfil do RA.</p>
+          <p>Deixe o xerabora aberto enquanto joga.</p>
         </div>
         <div class="step-vis">
           <div class="app"><div class="app__bar"><span class="brand-mini">xe<span class="r">R</span><span class="a">A</span>bora</span><span class="tab">AO VIVO</span><span class="tab">BIBLIOTECA</span><span class="tab">JOGO</span><span class="tab">PLACARES</span><span class="tab on">AJUSTES</span><span class="who">sem chave da Web API, veja AJUSTES</span></div>
@@ -776,16 +658,16 @@
               <div class="app__form"><div class="note">a página só é acessível deste PC</div><span class="app__btn ghost">ABRIR PARA A REDE</span></div>
             </div>
           </div>
-          <span class="cap">Os dois campos podem esperar: a biblioteca precisa da chave, um desbloqueio precisa do login.</span>
+          <span class="cap">Você precisa do login para ganhar conquistas e da chave para ver sua biblioteca.</span>
         </div>
       </div>
 
       <div class="step">
         <div class="step-text">
           <span class="n"></span>
-          <h3>Inicie o OPL-RA e teste a conexão</h3>
-          <p>No console: Apps → <strong>OPL+RA</strong>. Parece e funciona como o OPL 1.2.0. Marque um jogo, aperte <kbd>△</kbd> para o menu dele e escolha <strong>RA: test PC connection</strong>. Um aviso diz se o xerabora respondeu, de qual endereço e em quanto tempo.</p>
-          <p>Nada responde? Mesma sub-rede, firewall do PC liberando UDP 18194 de entrada, e o cliente rodando.</p>
+          <h3>Verifique o jogo</h3>
+          <p>No console, selecione um jogo, aperte <kbd>△</kbd> e escolha <strong>RA: check game support</strong>. Você vê na tela o título do jogo e quantas conquistas ele tem.</p>
+          <p>Faça isso uma vez por jogo, antes de iniciá-lo pela primeira vez.</p>
         </div>
         <div class="step-vis">
           <div class="term console">
@@ -794,47 +676,14 @@
 
   Settings
   Compatibility
-<span class="sel">  RA: test PC connection</span>
-  RA: check game support
+  RA: test PC connection
+<span class="sel">  RA: check game support</span>
   Remove all settings
   Rename
   Delete
 
-<span class="notice">  cliente PC encontrado em 192.168.1.10 xerabora/2.3.0</span>
-<span class="notice">  Resposta em 3 ms, console em 192.168.1.142</span></pre>
+<span class="notice">  Need for Speed: Underground 2: 76 achievements</span></pre>
           </div>
-          <div class="app"><div class="app__bar"><span class="brand-mini">xe<span class="r">R</span><span class="a">A</span>bora</span><span class="tab on">AO VIVO</span><span class="tab">BIBLIOTECA</span><span class="tab">JOGO</span><span class="tab">PLACARES</span><span class="tab">AJUSTES</span><span class="who"><b>Hacan359</b> · <i>10 847 pontos</i></span></div>
-            <div class="app__status"><i class="dot"></i><span>aguardando o console</span></div>
-            <div class="app__body">
-              <div class="app__panel muted" style="margin-top:12px">comece um jogo no console, ou explore sua biblioteca acima</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="step">
-        <div class="step-text">
-          <span class="n"></span>
-          <h3>Verifique o suporte do jogo</h3>
-          <p>Mesmo menu, <strong>RA: check game support</strong>. O console calcula o hash da imagem do jeito do RetroAchievements e pergunta ao PC. O PC pergunta ao servidor do RA, monta a <em>lista vigiada</em> (todo endereço de memória que o conjunto de conquistas lê) e devolve. O aviso mostra o título e as contas: total, desbloqueadas, e quantas ainda não podem desbloquear em hardware real.</p>
-          <p>Depois de verificado, o jogo ganha um prefixo <code>RA</code> na lista e um selo na capa. Isso é uma vez por jogo.</p>
-          <div class="tip"><b>Antes de iniciar o jogo.</b> Este passo busca a lista de endereços que o console vai ler. Pule ele e o jogo inicia como OPL puro: sem telemetria, nada na página. <code>RetroAchievements does not know this image</code> significa que o jogo roda sem conquistas.</div>
-        </div>
-        <div class="step-vis">
-          <div class="app"><div class="app__bar"><span class="brand-mini">xe<span class="r">R</span><span class="a">A</span>bora</span><span class="tab on">AO VIVO</span><span class="tab">BIBLIOTECA</span><span class="tab">JOGO</span><span class="tab">PLACARES</span><span class="tab">AJUSTES</span><span class="who"><b>Hacan359</b> · <i>10 847 pontos</i></span></div>
-            <div class="app__status"><i class="dot"></i><span>aguardando o console</span></div>
-            <div class="app__body">
-              <div class="app__label">CONSOLE</div>
-              <div class="app__panel">conjunto de conquistas ativo, desbloqueios rastreados</div>
-              <div class="app__tiles">
-                <div class="tile"><b>jogo</b><span>SLUS_210.65</span></div>
-                <div class="tile"><b>lista vigiada</b><span>490 end<small>1351 B</small><small>2 partes</small></span></div>
-                <div class="tile"><b>sessão</b><span>—</span></div>
-              </div>
-              <div class="app__head"><div class="cover"></div><div class="body"><h4>Need for Speed: Underground 2</h4><div class="bar"><i></i></div><div class="sub"><span>de uma verificação de imagem, não de um jogo em execução</span><span>0 / 76 · 0 / 530 pts</span></div></div></div>
-            </div>
-          </div>
-          <span class="cap">O console pergunta algumas vezes enquanto junta a lista em pedaços. Normal.</span>
         </div>
       </div>
 
@@ -842,35 +691,7 @@
         <div class="step-text">
           <span class="n"></span>
           <h3>Inicie o jogo</h3>
-          <p>Inicie pelo OPL como sempre. Quando o jogo abre o controle, os hooks in-game se prendem. O console acha o PC com um broadcast, espera uns trinta segundos o jogo terminar de carregar, e começa a transmitir.</p>
-          <p>A aba AO VIVO acende: console conectado, o conjunto, o primeiro snapshot, e quantas conquistas não podem desbloquear em hardware real. Daqui em diante é jogar. Um jogo que você não verificou fica apagado aqui: ele roda, sem telemetria.</p>
-        </div>
-        <div class="step-vis">
-          <div class="app console"><div class="app__bar"><span class="brand-mini">xe<span class="r">R</span><span class="a">A</span>bora</span><span class="tab on">AO VIVO</span><span class="tab">BIBLIOTECA</span><span class="tab">JOGO</span><span class="tab">PLACARES</span><span class="tab">AJUSTES</span><span class="who"><b>Hacan359</b> · <i>10 847 pontos</i></span></div>
-            <div class="app__status"><i class="dot on"></i><span class="mode">CONSOLE</span><span>console ao vivo em 192.168.1.142</span><span class="right">60 snapshots, 0 pulados</span></div>
-            <div class="app__body">
-              <div class="app__label">CONSOLE</div>
-              <div class="app__panel">conjunto de conquistas ativo, desbloqueios rastreados</div>
-              <div class="app__tiles">
-                <div class="tile"><b>conexão</b><span>192.168.1.142</span></div>
-                <div class="tile"><b>jogo</b><span>SLUS_210.65</span></div>
-                <div class="tile"><b>snapshots</b><span>60 · 53/s</span></div>
-                <div class="tile"><b>perdidos</b><span>0 pulados<small>0 repetidos</small><small>0 corrompidos</small></span></div>
-                <div class="tile"><b>lista vigiada</b><span>490 end<small>1351 B</small><small>2 partes</small></span></div>
-                <div class="tile"><b>sessão</b><span>0:00:01</span></div>
-              </div>
-            </div>
-          </div>
-          <span class="cap">The first UP NEXT cards appear below this panel.</span>
-        </div>
-      </div>
-
-      <div class="step">
-        <div class="step-text">
-          <span class="n"></span>
-          <h3>Jogue</h3>
-          <p>O painel CONSOLE conta sessenta snapshots por segundo, quantos o console pulou porque o DMA dele estava ocupado, quantos chegaram incompletos. Então o momento que você esperava: um aviso na página, um som curto, um flash dourado por cima do jogo na TV, e o desbloqueio no seu perfil.</p>
-          <p>Perca a rede por cinco segundos e o PC avisa. Quando o fluxo volta, ele continua de onde parou.</p>
+          <p>Em até 30 segundos você vê o console na aba LIVE. Cada conquista vai para o seu perfil, aparece na página e faz a TV piscar em dourado.</p>
         </div>
         <div class="step-vis">
           <div class="app console"><div class="app__bar"><span class="brand-mini">xe<span class="r">R</span><span class="a">A</span>bora</span><span class="tab on">AO VIVO</span><span class="tab">BIBLIOTECA</span><span class="tab">JOGO</span><span class="tab">PLACARES</span><span class="tab">AJUSTES</span><span class="who"><b>Hacan359</b> · <i>10 847 pontos</i></span></div>
@@ -882,11 +703,47 @@
               <div class="app__row"><img src="https://media.retroachievements.org/Badge/609321_lock.png" alt="" width="36" height="36"><div class="body"><b>Making a Name</b><span>Complete Stage 1</span></div><div class="m"><span class="acc">próxima na progressão</span><span class="gold">5 pts</span> · progressão · ~1h14<br><span class="hide">✕ OCULTAR</span></div></div>
             </div>
           </div>
-          <span class="cap">Na TV a tela mergulha em dourado e volta. Perca a rede por cinco segundos e a barra de status avisa.</span>
+          <span class="cap">Na TV a tela fica dourada e volta.</span>
         </div>
       </div>
 
     </div>
+  </div>
+</section>
+
+<section id="trouble">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Problemas</span>
+      <h2>Quando um passo falha.</h2>
+    </div>
+    <div class="faq">
+      <details>
+        <summary>A verificação não recebe resposta.</summary>
+        <p>Escolha <strong>RA: test PC connection</strong> no mesmo menu. Se também falhar: deixe o xerabora aberto, coloque o computador na mesma rede do console e libere o UDP 18194 de entrada no firewall. No Windows, permita o xerabora em redes privadas.</p>
+      </details>
+      <details>
+        <summary>"RetroAchievements does not know this image".</summary>
+        <p>O RetroAchievements não tem um set de conquistas para esta imagem: é outro dump, ou o jogo não tem set. O jogo roda sem conquistas.</p>
+      </details>
+      <details>
+        <summary>O jogo roda, mas a aba LIVE continua vazia.</summary>
+        <p>Você iniciou um jogo que nunca verificou. Volte ao OPL, rode <strong>RA: check game support</strong> nele e inicie de novo.</p>
+      </details>
+      <details>
+        <summary>O OPL-RA não aparece na lista Apps.</summary>
+        <p>Confira a linha em <code>conf_apps.cfg</code> na raiz do pendrive: <code>OPL+RA=mass0:APPS/OPL-RA.ELF</code>, ASCII simples, quebras de linha CRLF.</p>
+      </details>
+      <details>
+        <summary>A conquista está na página, mas a TV não piscou.</summary>
+        <p>Procure <code>console acknowledged unlock notice</code> em <code>xerabora.log</code>. Se a linha não existir, o console não recebeu o aviso: confira a rede. Se existir, conte para nós qual é o jogo.</p>
+      </details>
+      <details>
+        <summary>O contador de snapshots pulados não para de crescer.</summary>
+        <p>Alguns snapshots pulados são normais. Um contador que não para de crescer significa que falta tempo ao console neste jogo. As conquistas continuam saindo com os snapshots que chegam.</p>
+      </details>
+    </div>
+    <p style="margin-top:1.4rem">Ainda não funciona? Leia <a href="https://github.com/hacan359/xerabora/blob/main/docs/TROUBLESHOOTING.md">Before you report a problem</a> e depois escreva no <a href="https://discord.gg/JZVNPF7cS2">Discord</a> ou abra uma issue.</p>
   </div>
 </section>
 
@@ -896,8 +753,8 @@
       <div>
         <span class="eyebrow">Do disco original</span>
         <h2 style="margin:0.6rem 0 1rem">Sem precisar de imagem.</h2>
-        <p>Ponha o disco, aperte <kbd>START</kbd> para o menu principal do OPL e escolha <strong>RA: check disc support</strong>, depois <strong>RA: launch disc</strong>. A verificação lê o disco pelo próprio leitor do console e pergunta ao PC do mesmo jeito que faz com uma imagem. O lançamento inicia o disco sob os hooks in-game do OPL, então telemetria e desbloqueios funcionam como pelo USB.</p>
-        <p>Você abre mão dos cartões de memória virtuais do OPL, dos patches de compatibilidade por jogo e dos cheats. Eles vivem na parte do OPL que emula o leitor, e um disco de verdade não usa ela.</p>
+        <p>Coloque o disco, aperte <kbd>START</kbd> para abrir o menu principal do OPL e escolha <strong>RA: check disc support</strong> e depois <strong>RA: launch disc</strong>. Você ganha conquistas do mesmo jeito que com uma imagem.</p>
+        <p>Os memory cards virtuais do OPL, os patches de compatibilidade e os cheats não funcionam com um disco de verdade.</p>
       </div>
     </div>
   </div>
@@ -909,69 +766,20 @@
       <span class="eyebrow">Um controle pela rede</span>
       <h2>Qualquer controle que o seu PC ou celular enxergue.</h2>
       <p>A aba <strong>CONTROLE</strong> é um DualShock 2 na página. O que você aperta ali é apertado no console, no menu do OPL e no jogo, na porta 1. Use um controle ligado ao PC ou ao celular, o teclado ou o próprio desenho. A imagem fica na TV; só os botões viajam.</p>
-      <p>Experimental, e desligado até você ligar: no OPL, <strong>Network settings</strong>, <strong>RA network gamepad</strong> e depois <strong>Save changes</strong>. Depois disso, inicie o OPL-RA com o cabo ligado e abra a aba. Não precisa de login, e o jogo não precisa de conquistas. O controle da porta 1 recebe a porta de volta três segundos depois de a aba fechar. Jogos iniciados de um compartilhamento SMB não recebem, e não há vibração.</p>
+      <p>O controle é experimental e fica desligado até você ligar: no OPL, <strong>Network settings</strong>, <strong>RA network gamepad</strong> e depois <strong>Save changes</strong>. Não precisa de login. O seu controle na porta 1 volta a funcionar três segundos depois de fechar a aba. Jogos iniciados de um compartilhamento SMB não têm isso, e não há vibração.</p>
     </div>
     <img class="shot" src="screenshots/pad.png" width="1600" height="1164" loading="lazy" alt="A aba CONTROLE: um DualShock 2 desenhado na página, com três botões apertados">
   </div>
 </section>
 
-<section id="nops2">
+<section id="demo">
   <div class="wrap">
     <div class="section-head">
-      <span class="eyebrow">Without a PS2</span>
-      <h2>The same window for your emulator play.</h2>
-      <p>With the console off, xeRAbora follows your RetroAchievements account: the game you are in, the unlocks as they land, what to chase next, missable warnings, your library and the leaderboards. The difference is who unlocks.</p>
-    </div>
-    <img class="shot" src="screenshots/companion.png" width="1600" height="1000" loading="lazy" alt="xeRAbora acompanhando Shadow of the Colossus em um emulador, com o painel de filtros aberto no celular">
-    <div class="modes">
-      <div class="mode ps2">
-        <span class="eyebrow gold">With the PS2 · the page turns gold</span>
-        <svg viewBox="0 0 460 150" role="img" aria-label="With the PS2: the console streams memory to xeRAbora, which unlocks on RetroAchievements.">
-          <rect class="bx" x="6" y="40" width="116" height="60" rx="8"/>
-          <text class="t" x="64" y="75" text-anchor="middle">PS2</text>
-          <rect class="bg" x="172" y="40" width="116" height="60" rx="8"/>
-          <text class="t" x="230" y="75" text-anchor="middle">xeRAbora</text>
-          <rect class="bx" x="338" y="40" width="116" height="60" rx="8"/>
-          <text class="t" x="396" y="75" text-anchor="middle">RA</text>
-          <line class="ag" x1="122" y1="70" x2="162" y2="70"/><polygon points="170,70 160,64 160,76" fill="var(--gold)"/>
-          <text class="s" x="145" y="30" text-anchor="middle">memory</text>
-          <line class="ag" x1="288" y1="70" x2="328" y2="70"/><polygon points="336,70 326,64 326,76" fill="var(--gold)"/>
-          <text class="s" x="311" y="30" text-anchor="middle">unlock</text>
-          <text class="g" x="230" y="128" text-anchor="middle">▲ unlocks here</text>
-        </svg>
-        <p>xeRAbora runs the rules itself, so it shows measured progress ("3 of 10") and leaderboard trackers moving with the game.</p>
-      </div>
-      <div class="mode emu">
-        <span class="eyebrow blue">With an emulator · the page turns blue</span>
-        <svg viewBox="0 0 460 150" role="img" aria-label="With an emulator: the emulator unlocks on RetroAchievements; xeRAbora reads the account through the Web API.">
-          <rect class="bb" x="6" y="40" width="116" height="60" rx="8"/>
-          <text class="t" x="64" y="75" text-anchor="middle">Emulator</text>
-          <rect class="bx" x="172" y="40" width="116" height="60" rx="8"/>
-          <text class="t" x="230" y="75" text-anchor="middle">RA</text>
-          <rect class="bx" x="338" y="40" width="116" height="60" rx="8"/>
-          <text class="t" x="396" y="75" text-anchor="middle">xeRAbora</text>
-          <line class="ab" x1="122" y1="70" x2="162" y2="70"/><polygon points="170,70 160,64 160,76" fill="var(--blue)"/>
-          <text class="s" x="145" y="30" text-anchor="middle">unlock</text>
-          <line class="ab" x1="288" y1="70" x2="328" y2="70"/><polygon points="336,70 326,64 326,76" fill="var(--blue)"/>
-          <text class="s" x="311" y="30" text-anchor="middle">Web API</text>
-          <text class="b" x="64" y="128" text-anchor="middle">▲ unlocks here</text>
-        </svg>
-        <p>The emulator unlocks on its own; xeRAbora reads your account every 20 seconds.</p>
-      </div>
-    </div>
-    <div class="table-wrap" style="margin-top:1.6rem">
-      <table>
-        <thead><tr><th></th><th>With the PS2</th><th>With an emulator</th></tr></thead>
-        <tbody>
-          <tr><td>Who unlocks</td><td class="y">xeRAbora</td><td>the emulator</td></tr>
-          <tr><td>Measured progress, "3 of 10"</td><td class="y">every frame</td><td class="n">not in the Web API</td></tr>
-          <tr><td>Leaderboard trackers</td><td class="y">live</td><td class="n">no</td></tr>
-          <tr><td>Library, GAME, BOARDS, UP NEXT, missables</td><td>yes</td><td>yes</td></tr>
-        </tbody>
-      </table>
+      <span class="eyebrow">Demo</span>
+      <h2>A página do cliente, com uma sessão gravada.</h2>
     </div>
     <div class="demo">
-      <div class="demo__bar"><span>Experimente</span> Esta é a própria página do cliente com uma sessão gravada no lugar do console. Clique nas abas, abra um jogo pela BIBLIOTECA, mude o idioma no cabeçalho, espere o desbloqueio.</div>
+      <div class="demo__bar"><span>Experimente</span> Clique nas abas, abra um jogo em LIBRARY, troque o idioma no cabeçalho, espere a conquista.</div>
       <iframe src="demo.html#lang=pt-BR" title="xeRAbora, demo ao vivo da página do cliente" loading="lazy"></iframe>
     </div>
   </div>
@@ -1000,35 +808,23 @@
     <div class="faq">
       <details>
         <summary>Isso altera o jogo?</summary>
-        <p>Não. O core in-game lê a memória e não escreve nada no jogo nem na imagem. Durante o desenvolvimento uma build de debug enfiou um valor num contador do HUD; esse código sumiu antes do alpha.3, e o core de release é somente leitura.</p>
+        <p>Não. O xeRAbora só lê o jogo. Não escreve nada no jogo nem na imagem.</p>
       </details>
       <details>
         <summary>Isso é trapaça? O RA vai aceitar os desbloqueios?</summary>
-        <p>Os desbloqueios passam pelo rcheevos original em modo softcore, o mesmo runtime que os emuladores suportados usam. Anunciamos o projeto no fórum do RetroAchievements e conversamos com os mantenedores do rcheevos. O cliente não reivindica hardcore; isso precisaria da aprovação da equipe do RA.</p>
+        <p>As conquistas são softcore e contam no seu perfil como as de um emulador compatível. Anunciamos o projeto no fórum do RetroAchievements. O modo hardcore não está disponível.</p>
       </details>
       <details>
         <summary>Quais jogos funcionam?</summary>
-        <p>Any PS2 game with an achievement set. The check in the game's menu tells you the counts for your game before you play: total, unlocked, and how many cannot unlock on real hardware yet.</p>
-      </details>
-      <details>
-        <summary>O desbloqueio apareceu na página mas a TV não piscou.</summary>
-        <p>Procure <code>console acknowledged unlock notice</code> no <code>xerabora.log</code>. Se não estiver lá, o aviso nunca chegou ao console: mesma sub-rede, e o cliente precisa estar rodando enquanto você joga (ele pode ser reiniciado no meio do jogo). Se estiver lá, o console recebeu; conte para a gente qual é o jogo.</p>
-      </details>
-      <details>
-        <summary>Por que o PC diz "skipped by console"?</summary>
-        <p>Um snapshot que o console produziu e o PC não recebeu. Desde o alpha.8 o contador fica em zero ou perto disso durante o jogo; antes o console perdia um snapshot em doze no seu próprio laço de envio. Um número que não para de crescer significa que falta tempo ao console: um jogo puxando muito do pendrive, ou um transmissor ocupado. O rcheevos avalia os snapshots que chegam.</p>
-      </details>
-      <details>
-        <summary>Outro console pode usar isso?</summary>
-        <p>Pode. O cliente PC não sabe nada sobre o PS2 além da memória que recebe. Escreva um agente que leia a memória do seu console, calcule o hash do RA e fale <a href="https://github.com/hacan359/xerabora/blob/main/protocol/PROTOCOL.md">o protocolo</a>, e o xerabora faz o resto: a biblioteca, a visão ao vivo, os desbloqueios.</p>
+        <p>Qualquer jogo de PS2 ou PS1 com um set de conquistas. Verifique o jogo pelo menu dele antes de jogar: você vê quantas conquistas ele tem e quantas ainda não dá para ganhar em um console de verdade.</p>
       </details>
       <details>
         <summary>Dá para acompanhar o jogo pelo celular?</summary>
-        <p>De dois jeitos. O app de Android roda o cliente no próprio celular: o console encontra o celular no Wi-Fi como encontra um PC, o celular desbloqueia as conquistas e cada desbloqueio chega como notificação. Com o cliente num PC, aperte ABRIR PARA A REDE em AJUSTES e abra a página no navegador do celular; ela mostra AO VIVO e todo o resto, enquanto o login e SAIR ficam no PC.</p>
+        <p>Sim, de dois jeitos. Instale o app Android e você não precisa de PC: o celular ganha as conquistas e mostra cada uma como notificação. Ou deixe o cliente no PC, aperte OPEN TO THE NETWORK em SETTINGS e abra a página no navegador do celular.</p>
       </details>
       <details>
-        <summary>Preciso mesmo do console?</summary>
-        <p>Não. Sem ele, o xeRAbora é um cliente de RetroAchievements: sua biblioteca, as conquistas de cada jogo, placares e perfil a partir da sua chave da Web API. O console acrescenta a metade ao vivo.</p>
+        <summary>Jogos de PS1 funcionam?</summary>
+        <p>Sim, com o POPStarter. Coloque os jogos como imagens <code>.VCD</code> em <code>POPS/</code> em um pendrive. Eles usam os sets de conquistas de PS1.</p>
       </details>
     </div>
   </div>
