@@ -83,7 +83,7 @@ Use it when you want to know whether the console reaches the client.
 
 | On the TV | What to do |
 |---|---|
-| `PC client found at 192.168.1.87 xerabora/2.3.0` | Nothing. The connection works. |
+| `PC client found at 192.168.1.87 xerabora/2.4.0` | Nothing. The connection works. |
 | `No PC client answered within 3 seconds` | Start the client. Allow inbound UDP 18194 in the computer's firewall. |
 | `The console could not open a network socket` | Check the cable and OPL's Network settings. |
 

@@ -34,7 +34,7 @@ Delete every older `OPL-RA*.ELF` from the stick and every
 `conf_apps.cfg` line that points at one.
 
 After **RA: test PC connection** you see the client's version on the
-TV, for example `xerabora/2.3.0`. If it is not the one you installed,
+TV, for example `xerabora/2.4.0`. If it is not the one you installed,
 another client answered: go to the next step.
 
 ### 2. One client
