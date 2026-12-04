@@ -7,6 +7,8 @@
 
 #include <stddef.h>
 
+#define PATCH_STATE_UNKNOWN 0xFFFFFFFFu
+
 struct snapshot_stats
 {
     unsigned long frames;   /* complete snapshots delivered */
@@ -30,6 +32,7 @@ struct snapshot_stats
     unsigned int ee_skipped;     /* frames the console skipped */
     unsigned int console_torn;   /* broken copies the console sent again */
     unsigned int read_cycles;    /* time the console spent reading, in ticks */
+    unsigned int patch_state;    /* patches: 0 none, else writes made plus one; PATCH_STATE_UNKNOWN before the first snapshot */
     unsigned int frame_cycles;   /* length of a frame, in ticks */
 };
 

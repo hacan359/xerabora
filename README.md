@@ -177,5 +177,8 @@ in `client/ui/vendor/fonts` are under the SIL Open Font License 1.1.
 The controller drawing on the PAD tab is adapted from a drawing by
 Tokyoship, CC BY 3.0 (`client/ui/vendor/LICENSE.pad-art`).
 
+Source of the game patches:
+[PCSX2/pcsx2_patches](https://github.com/PCSX2/pcsx2_patches).
+
 The RA mark belongs to RetroAchievements and the OPL name to the Open
 PS2 Loader project; they appear here to show what this project connects.

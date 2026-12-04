@@ -13,6 +13,7 @@
 #include "ra.h"
 #include "version.h"
 #include "watchlist.h"
+#include "patches.h"
 
 /* ---- Serial to hash --------------------------------------------------
    The console computes the image hash when the player checks a game in
@@ -196,6 +197,10 @@ static void send_reply_both(sock_t sock, char *buf, size_t len, size_t cap,
 static unsigned char g_serve[RA_SNAP_MAX_BYTES * 8];
 static int g_serve_len = 0;
 static char g_serve_hash[33] = "";
+/* Length of the list alone; the patch tail is appended behind it on
+   every request. g_serve_patches is the number of entries in the tail. */
+static int g_serve_list_len = 0;
+static int g_serve_patches = 0;
 
 /* The time until which the console is taking the watch list: set by an
    OK, cleared when the last chunk goes out. */
@@ -300,6 +305,8 @@ static void ident_run(void *arg)
         snprintf(g_ident.reason, sizeof(g_ident.reason), "%s", watchlist_last_error());
     } else {
         g_serve_len = watchlist_serialize(g_serve, sizeof(g_serve), hash);
+        g_serve_list_len = g_serve_len;
+        g_serve_patches = 0;
         if (g_serve_len == 0) {
             log_warn("watch list does not fit in the reply buffer");
             snprintf(g_ident.reason, sizeof(g_ident.reason), "Watch list too big for the reply buffer");
@@ -314,6 +321,8 @@ static void ident_run(void *arg)
 
 void console_forget_set(void)
 {
+    g_serve_list_len = 0;
+    g_serve_patches = 0;
     g_serve_len = 0;
     g_serve_hash[0] = '\0';
 }
@@ -457,7 +466,8 @@ int console_serve(sock_t sock, const char *pkt, size_t len,
     }
 
     if (strncmp(pkt, "RAQ1 ", 5) == 0) {
-        int got = sscanf(pkt + 5, "%63s %31s %31s %d", hash, serial, ip, &port);
+        unsigned int crc = 0, kinds = 0;
+        int got = sscanf(pkt + 5, "%63s %31s %31s %d %x %x", hash, serial, ip, &port, &crc, &kinds);
 
         if (got < 1 || !valid_hash(hash))
             return 1;
@@ -470,9 +480,18 @@ int console_serve(sock_t sock, const char *pkt, size_t len,
                is collected. WAIT keeps the console asking. */
             n = snprintf(reply, sizeof(reply), "RAA1 WAIT");
         } else if (strcmp(g_serve_hash, hash) == 0 && g_serve_len > 0) {
-            int chunks = (g_serve_len + XERABORA_CHUNK - 1) / XERABORA_CHUNK;
+            int chunks;
             char title[64] = "";
             unsigned total = 0, unlocked = 0, unsupported = 0;
+
+            /* Rebuilds the patch tail from the checksum and the kinds
+               in this request. */
+            g_serve_len = patches_append(g_serve, g_serve_list_len, sizeof(g_serve),
+                                         got >= 2 ? serial : "", got >= 5 ? crc : 0, got >= 6 ? kinds : 0);
+            g_serve_patches = (g_serve_len - g_serve_list_len) / 8;
+            if (g_serve_patches > 0)
+                g_serve_patches--;
+            chunks = (g_serve_len + XERABORA_CHUNK - 1) / XERABORA_CHUNK;
 
             /* The counts and title are extras for the console's notice.
                The list size and chunk count come first, so older console
@@ -481,9 +500,18 @@ int console_serve(sock_t sock, const char *pkt, size_t len,
                one that reads just the first count (total) still works
                because it comes before unlocked and unsupported. */
             ra_game_summary(client, title, sizeof(title), &total, &unlocked, &unsupported);
-            n = snprintf(reply, sizeof(reply), "RAA1 OK %d %d %u %u %u %s",
-                         g_serve_len, chunks, total, unlocked, unsupported, title);
-            log_info("console asked about %s: ready, %d bytes", hash, g_serve_len);
+            /* The title ends in a mark when patches are attached. */
+            n = snprintf(reply, sizeof(reply), "RAA1 OK %d %d %u %u %u %s%s",
+                         g_serve_len, chunks, total, unlocked, unsupported, title,
+                         g_serve_patches > 0 ? " [patch]" : "");
+            if (g_serve_patches > 0)
+                log_info("console asked about %s: ready, %d bytes, patches of %d entries (checksum %08X, kinds %X)",
+                         hash, g_serve_len, g_serve_patches, crc, kinds);
+            else if (got >= 6 && kinds != 0)
+                log_info("console asked about %s: ready, %d bytes, no patch of kinds %X for checksum %08X",
+                         hash, g_serve_len, kinds, crc);
+            else
+                log_info("console asked about %s: ready, %d bytes", hash, g_serve_len);
             g_transfer_until = time(NULL) + TRANSFER_HOLD_S;
         } else if (neg_reason_for(hash) != NULL) {
             /* The reason rides behind NO: a console that reads it shows
@@ -499,6 +527,26 @@ int console_serve(sock_t sock, const char *pkt, size_t len,
                 log_info("console asked about %s: identifying", hash);
         }
 
+        send_reply_both(sock, reply, (size_t)n, sizeof(reply), &to, from);
+        return 1;
+    }
+
+    if (strncmp(pkt, "RAW1 ", 5) == 0) {
+        /* Which kinds of patch there are for an executable: a line per
+           kind, its number, its writes and its name. */
+        unsigned int crc = 0;
+        int entries[PATCH_KINDS], k, kinds;
+
+        if (sscanf(pkt + 5, "%31s %x %31s %d", serial, &crc, ip, &port) < 2)
+            return 1;
+        pick_target(&to, from, ip, port);
+
+        kinds = patches_kinds_for(serial, crc, entries);
+        n = snprintf(reply, sizeof(reply), "RAW1 OK %d", kinds);
+        for (k = 0; k < PATCH_KINDS; k++)
+            if (entries[k] > 0)
+                n += snprintf(reply + n, sizeof(reply) - (size_t)n, "\n%d %d %s", k, entries[k], patches_kind_name(k));
+        log_info("console asked for the patches of %s (checksum %08X): %d kinds", serial, crc, kinds);
         send_reply_both(sock, reply, (size_t)n, sizeof(reply), &to, from);
         return 1;
     }

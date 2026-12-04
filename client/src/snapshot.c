@@ -1,4 +1,5 @@
 #include "snapshot.h"
+#include "log.h"
 
 #include <string.h>
 
@@ -64,9 +65,14 @@ static int field_dec(const char *pkt, const char *label, int width, unsigned int
     return 1;
 }
 
+/* The patch write count at its last log line. */
+static unsigned int g_patch_logged = 1;
+
 void snapshot_reset(void)
 {
     memset(&g_stats, 0, sizeof(g_stats));
+    g_stats.patch_state = PATCH_STATE_UNKNOWN;
+    g_patch_logged = 1;
     g_stale = 0;
     g_have_last = 0;
     g_asm_seen = 0;
@@ -138,6 +144,23 @@ int snapshot_feed(const char *pkt, size_t len)
         if (field_dec(pkt, " bad=", 4, &v)) g_stats.console_torn = v;
         if (field_dec(pkt, " rc=", 7, &v)) g_stats.read_cycles = v;
         if (field_dec(pkt, " fc=", 7, &v)) g_stats.frame_cycles = v;
+        /* Patches: 0 for no list on the console, else the writes made
+           plus one. Logged on the first report, then each time the
+           count has doubled. */
+        {
+            const char *wp = strstr(pkt, " w=");
+
+            if (wp != NULL && wp < idp && field_dec(pkt, " w=", 4, &v)) {
+                if (g_stats.patch_state == PATCH_STATE_UNKNOWN || v >= g_patch_logged * 2) {
+                    if (v == 0)
+                        log_info("console runs the game without patches");
+                    else
+                        log_info("console wrote patches %u time(s) so far", v - 1);
+                    g_patch_logged = v > 0 ? v : 1;
+                }
+                g_stats.patch_state = v;
+            }
+        }
         if (lk != NULL && lk + 8 <= pkt + len) {
             memcpy(g_stats.link, lk + 4, 4);
             g_stats.link[4] = '\0';

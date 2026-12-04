@@ -39,6 +39,7 @@
 #include "sound.h"
 #include "version.h"
 #include "watchlist.h"
+#include "patches.h"
 #include "webui.h"
 
 static void usage(void)
@@ -871,6 +872,7 @@ int main(int argc, char **argv)
         webui_set_lan(config_load_lan());
         follow_set_enabled(config_load_follow());
     console_set_notice(config_load_notice());
+        patches_load();
         only = webui_start(XERABORA_UI_PORT);
         if (only == SOCK_INVALID)
             return 1;
@@ -934,6 +936,7 @@ int main(int argc, char **argv)
        not open. */
     follow_set_enabled(config_load_follow());
     console_set_notice(config_load_notice());
+    patches_load();
     if (ui_wanted) {
         webui_set_lan(config_load_lan());
         ui = webui_start(ui_port);

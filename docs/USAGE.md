@@ -75,7 +75,7 @@ from another device. Start the ELF the first way.
 
 ## The menu items
 
-Select a game and press △. You get two new items.
+Select a game and press △. You get three new items.
 
 ### RA: test PC connection
 
@@ -102,6 +102,14 @@ checked starts as plain OPL and earns nothing.
 
 You see these messages even when **Notifications** is off in OPL's
 settings.
+
+### Game patches
+
+Experimental. Patches for about 4000 games: widescreen 16:9, 60 FPS,
+no blur and the like. Open **Game patches** on the game, turn on the
+ones you want and start the game. The choice stays with the game.
+
+If a game misbehaves with a patch on, turn the patch off.
 
 ## Playing from the original disc
 

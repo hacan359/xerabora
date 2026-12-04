@@ -9,6 +9,7 @@
 # rcheevos is compiled from the submodule, unmodified.
 # Notification sounds: tools/make-sounds.py regenerates sounds/*.wav and
 # src/sounds_data.c.
+# The patch list: tools/make-patches.py regenerates src/patch_data.c.
 
 RC      := ../third_party/rcheevos
 PROTO   := ../protocol
@@ -56,8 +57,8 @@ RC_SRC := \
 	$(RC)/src/rc_version.c
 
 SRC := src/main.c src/badge_data.c src/config.c src/console.c src/diag.c src/discord.c src/follow.c src/log.c \
-       src/platform.c src/ra.c src/raweb.c src/snapshot.c src/sound.c src/sounds_data.c \
-       src/ui_page.c src/watchlist.c src/webui.c
+       src/patch_data.c src/patches.c src/platform.c src/ra.c src/raweb.c src/snapshot.c src/sound.c \
+       src/sounds_data.c src/ui_page.c src/watchlist.c src/webui.c
 
 all: xerabora
 
