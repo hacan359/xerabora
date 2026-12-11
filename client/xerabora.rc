@@ -13,8 +13,8 @@ BEGIN
     BLOCK "040904b0"
     BEGIN
       VALUE "ProductName", "xeRAbora"
-      VALUE "ProductVersion", "2.4.0"
-      VALUE "FileVersion", "2.4.0"
+      VALUE "ProductVersion", "2.5.0"
+      VALUE "FileVersion", "2.5.0"
       VALUE "FileDescription", "xeRAbora: RetroAchievements on a real PlayStation 2"
       VALUE "OriginalFilename", "xerabora.exe"
       VALUE "LegalCopyright", "MIT license"
