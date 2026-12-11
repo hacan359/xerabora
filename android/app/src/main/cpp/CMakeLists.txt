@@ -58,6 +58,11 @@ target_include_directories(xerabora PRIVATE
 
 target_compile_options(xerabora PRIVATE -std=gnu99 -Wall -Wno-unused-parameter)
 
+# The key of a release build, from the environment, as in client/Makefile.
+if(NOT "$ENV{XERABORA_BUILD_KEY}" STREQUAL "")
+    target_compile_definitions(xerabora PRIVATE "XERABORA_BUILD_KEY=\"$ENV{XERABORA_BUILD_KEY}\"")
+endif()
+
 # The client's main() becomes a function the service thread calls.
 set_source_files_properties("${CLIENT}/src/main.c" PROPERTIES COMPILE_DEFINITIONS "main=xerabora_main")
 

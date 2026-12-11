@@ -29,6 +29,12 @@ ifneq ($(DISCORD_APP_ID),)
 CFLAGS  += -DDISCORD_APP_ID=\"$(DISCORD_APP_ID)\"
 endif
 
+# The key of a release build, "<name>:<secret>", from the environment
+# or the command line. A build without one has no hardcore.
+ifneq ($(XERABORA_BUILD_KEY),)
+CFLAGS  += -DXERABORA_BUILD_KEY=\"$(XERABORA_BUILD_KEY)\"
+endif
+
 HDRS := $(wildcard src/*.h) $(wildcard $(PROTO)/*.h)
 
 RC_SRC := \
@@ -56,7 +62,8 @@ RC_SRC := \
 	$(RC)/src/rc_util.c \
 	$(RC)/src/rc_version.c
 
-SRC := src/main.c src/badge_data.c src/config.c src/console.c src/diag.c src/discord.c src/follow.c src/log.c \
+SRC := src/main.c src/badge_data.c src/config.c src/console.c src/diag.c src/discord.c src/follow.c src/hardcore.c \
+       src/log.c \
        src/patch_data.c src/patches.c src/platform.c src/ra.c src/raweb.c src/snapshot.c src/sound.c \
        src/sounds_data.c src/ui_page.c src/watchlist.c src/webui.c
 

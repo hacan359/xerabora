@@ -1,5 +1,5 @@
 /* ---- Layout -------------------------------------------------------------
-   Header, status strip, main column, footer. Under 720px the tabs are a
+   Header, status strip, main column. Under 720px the tabs are a
    fixed bar along the bottom. */
 .app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 .wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
@@ -68,9 +68,6 @@ select.lang:hover, select.lang:focus { border-color: var(--accent); color: var(-
 main.wrap { flex: 1; padding-top: 18px; padding-bottom: 32px; container: page / inline-size; }
 .tab { animation: fadein 0.22s var(--ease); }
 
-footer { border-top: 1px solid var(--line); }
-footer .wrap { display: flex; align-items: center; gap: 10px; height: 52px; }
-footer .clock { margin-left: auto; font: 13px var(--font-mono); color: var(--ink-mute); }
 
 @media (max-width: 960px) {
   nav.tabs { margin-left: 2px; }
@@ -93,6 +90,5 @@ footer .clock { margin-left: auto; font: 13px var(--font-mono); color: var(--ink
   }
   nav.tabs button { flex: 1; padding: 12px 0; font-size: 10.5px; letter-spacing: 0.06em; }
   main.wrap { padding-bottom: 96px; }
-  footer { display: none; }
   .status .counters { display: none; }
 }

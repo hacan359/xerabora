@@ -22,6 +22,18 @@ int ra_login_with_password(rc_client_t *client, const char *user, const char *pa
    A second call with the same hash is a no-op. Returns 1 on success;
    ra_last_load_result() then tells why it failed. */
 int ra_load_game(rc_client_t *client, const char *hash);
+
+/* A dry run logs unlocks and leaderboard entries instead of sending
+   them. */
+void ra_set_dry_run(int on);
+
+/* Sets the User-Agent and the mode from the console's proof. A
+   loaded game starts over when hardcore turns on. Returns 1 when it
+   just did, for the caller to drop its own frame state. */
+int ra_apply_mode(rc_client_t *client);
+
+/* 1 while unlocks count as hardcore. */
+int ra_hardcore_now(void);
 int ra_last_load_result(void);
 
 /* Drops the loaded set; the next ra_load_game asks the server again. */
@@ -41,5 +53,11 @@ void ra_presence(rc_client_t *client);
    Returns 0 when no game is loaded. */
 int ra_game_summary(rc_client_t *client, char *title, size_t title_size,
                     unsigned *total, unsigned *unlocked, unsigned *unsupported);
+
+/* The RA server's answer with the set of the game loaded last, as
+   received: JSON, not NUL-terminated. NULL when there is none. */
+const char *ra_set_raw(size_t *length);
+/* Drops that answer. */
+void ra_set_forget(void);
 
 #endif

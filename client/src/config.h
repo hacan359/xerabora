@@ -40,9 +40,13 @@ int config_load_discord(void);
 int config_save_discord(int on);
 
 /* Whether the client follows the account's play on other devices
-   through the Web API. On by default: it costs a key and nothing else. */
+   through the Web API. Off by default: the console is the source. */
 int config_load_follow(void);
 int config_save_follow(int on);
+
+/* The hardcore switch. Off by default. */
+int config_load_hardcore(void);
+int config_save_hardcore(int on);
 
 /* Path of the file with remembered serial-to-hash pairs. */
 int config_games_path(char *out, size_t size);

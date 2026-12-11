@@ -22,6 +22,7 @@
 #include "console.h"
 #include "discord.h"
 #include "follow.h"
+#include "hardcore.h"
 
 /* Seconds without any page before the client takes the last page as
    closed and exits. A reload reconnects within one or two. */
@@ -82,6 +83,7 @@ static void usage(void)
            "  --console          open a console window for this run (the log is always\n"
            "                     also in xerabora.log next to the saved login)\n"
            "  --trace            log every server request and rcheevos message\n"
+           "  --dry-run          log unlocks and leaderboard entries instead of sending them\n"
            "  --test-unlock      send the console a fake unlock notice every 20 s, for bench runs\n"
            "  --badge <file>     8 KB raw 64x64 PSMCT16 badge to push to the console (lab builds)\n"
            "  --help             this text\n"
@@ -744,6 +746,8 @@ int main(int argc, char **argv)
             badge_load(argv[++i]);
         } else if (strcmp(argv[i], "--trace") == 0) {
             log_set_trace(1);
+        } else if (strcmp(argv[i], "--dry-run") == 0) {
+            ra_set_dry_run(1);
         } else if (strcmp(argv[i], "--ui-port") == 0 && i + 1 < argc) {
             ui_port = atoi(argv[++i]);
         } else if (strcmp(argv[i], "--bind") == 0 && i + 1 < argc) {
@@ -871,6 +875,7 @@ int main(int argc, char **argv)
         }
         webui_set_lan(config_load_lan());
         follow_set_enabled(config_load_follow());
+        hardcore_init();
     console_set_notice(config_load_notice());
         patches_load();
         only = webui_start(XERABORA_UI_PORT);
@@ -935,6 +940,7 @@ int main(int argc, char **argv)
        used to end the program here, which looked like a program that does
        not open. */
     follow_set_enabled(config_load_follow());
+    hardcore_init();
     console_set_notice(config_load_notice());
     patches_load();
     if (ui_wanted) {
@@ -1104,6 +1110,13 @@ int main(int argc, char **argv)
         if (!busy) {
             int on;
 
+            if (console_take_mode_change()) {
+                if (ra_apply_mode(client)) {
+                    snapshot_reset();
+                    said_first = 0;
+                }
+                webui_mark_dirty();
+            }
             if (diag_take_request(&on)) {
                 diag_set_test_mode(client, on);
                 console_forget_set();
@@ -1162,6 +1175,7 @@ int main(int argc, char **argv)
         served = console_serve(sock, head, (size_t)n, &from, client);
         if (served == 2) {
             link_discovered();
+            console_game_started();
             /* Discovery comes from a game that has just started. Hit
                counts and deltas from the previous run must not carry
                over, the same as an emulator reset. */

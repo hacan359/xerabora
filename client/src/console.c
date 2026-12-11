@@ -13,6 +13,7 @@
 #include "ra.h"
 #include "version.h"
 #include "watchlist.h"
+#include "hardcore.h"
 #include "patches.h"
 
 /* ---- Serial to hash --------------------------------------------------
@@ -96,6 +97,22 @@ void console_load_games(void)
     fclose(f);
     if (g_games_count > 0)
         log_info("%d known game%s loaded from %s", g_games_count, g_games_count == 1 ? "" : "s", path);
+}
+
+static int g_mode_dirty = 0;
+
+int console_take_mode_change(void)
+{
+    int was = g_mode_dirty;
+
+    g_mode_dirty = 0;
+    return was;
+}
+
+void console_game_started(void)
+{
+    hardcore_console_reset();
+    g_mode_dirty = 1;
 }
 
 void console_remember_game(const char *serial, const char *hash)
@@ -200,6 +217,9 @@ static char g_serve_hash[33] = "";
 /* Length of the list alone; the patch tail is appended behind it on
    every request. g_serve_patches is the number of entries in the tail. */
 static int g_serve_list_len = 0;
+/* The set of the same game as the RA server sent it, for RAD1. */
+static char *g_set = NULL;
+static int g_set_len = 0;
 static int g_serve_patches = 0;
 
 /* The time until which the console is taking the watch list: set by an
@@ -265,6 +285,28 @@ static int set_is_empty(rc_client_t *client)
     return sum.num_core_achievements == 0;
 }
 
+static void set_drop(void)
+{
+    free(g_set);
+    g_set = NULL;
+    g_set_len = 0;
+}
+
+/* Takes its own copy of the set the RA server just sent. */
+static void set_take(void)
+{
+    size_t n = 0;
+    const char *raw = ra_set_raw(&n);
+
+    if (raw == NULL || n == 0 || n > 0x7FFFFFFF)
+        return;
+    g_set = (char *)malloc(n);
+    if (g_set == NULL)
+        return;
+    memcpy(g_set, raw, n);
+    g_set_len = (int)n;
+}
+
 /* Runs on the worker thread. Everything it touches -- rc_client, the
    watch list, the serve buffer -- is left alone by the main thread
    while state is not 0. */
@@ -278,7 +320,10 @@ static void ident_run(void *arg)
     g_ident.reason[0] = '\0';
     g_serve_len = 0;
     g_serve_hash[0] = '\0';
+    set_drop();
+    ra_set_forget();
 
+    ra_apply_mode(g_ident.client);
     if (!ra_load_game(g_ident.client, hash)) {
         int rc = ra_last_load_result();
 
@@ -312,6 +357,7 @@ static void ident_run(void *arg)
             snprintf(g_ident.reason, sizeof(g_ident.reason), "Watch list too big for the reply buffer");
         } else {
             snprintf(g_serve_hash, sizeof(g_serve_hash), "%s", hash);
+            set_take();
             log_info("watch list ready for the console: %d addresses, %d bytes", watchlist_count(), g_serve_len);
             g_ident.ok = 1;
         }
@@ -325,6 +371,7 @@ void console_forget_set(void)
     g_serve_patches = 0;
     g_serve_len = 0;
     g_serve_hash[0] = '\0';
+    set_drop();
 }
 
 int console_ident_busy(void)
@@ -423,10 +470,14 @@ int console_serve(sock_t sock, const char *pkt, size_t len,
     if (strncmp(pkt, "RAI1 ", 5) == 0) {
         /* The running game's serial and the image hash its watch list
            was built for, once a second. */
-        char game[16] = "", image[40] = "";
+        char game[16] = "", image[40] = "", mods[8] = "", proof[40] = "";
+        int got = sscanf(pkt + 5, "%15s %39s %7s %39s", game, image, mods, proof);
 
-        if (sscanf(pkt + 5, "%15s %39s", game, image) == 2)
+        if (got >= 2) {
+            if (hardcore_console(game, image, got == 4 ? mods : NULL, got == 4 ? proof : NULL))
+                g_mode_dirty = 1;
             console_remember_game(game, image);
+        }
         return 1;
     }
 
@@ -487,7 +538,8 @@ int console_serve(sock_t sock, const char *pkt, size_t len,
             /* Rebuilds the patch tail from the checksum and the kinds
                in this request. */
             g_serve_len = patches_append(g_serve, g_serve_list_len, sizeof(g_serve),
-                                         got >= 2 ? serial : "", got >= 5 ? crc : 0, got >= 6 ? kinds : 0);
+                                         got >= 2 ? serial : "", got >= 5 ? crc : 0,
+                                         got >= 6 && !hardcore_wanted() ? kinds : 0);
             g_serve_patches = (g_serve_len - g_serve_list_len) / 8;
             if (g_serve_patches > 0)
                 g_serve_patches--;
@@ -542,7 +594,12 @@ int console_serve(sock_t sock, const char *pkt, size_t len,
         pick_target(&to, from, ip, port);
 
         kinds = patches_kinds_for(serial, crc, entries);
-        n = snprintf(reply, sizeof(reply), "RAW1 OK %d", kinds);
+        /* Hardcore on: no patches are sent. */
+        if (hardcore_wanted()) {
+            kinds = 0;
+            memset(entries, 0, sizeof(entries));
+        }
+        n = snprintf(reply, sizeof(reply), "RAW1 OK %d%s", kinds, hardcore_wanted() ? " HARDCORE" : "");
         for (k = 0; k < PATCH_KINDS; k++)
             if (entries[k] > 0)
                 n += snprintf(reply + n, sizeof(reply) - (size_t)n, "\n%d %d %s", k, entries[k], patches_kind_name(k));
@@ -573,6 +630,30 @@ int console_serve(sock_t sock, const char *pkt, size_t len,
         send_reply_both(sock, reply, (size_t)hdr + (size_t)take, sizeof(reply), &to, from);
         if (idx * XERABORA_CHUNK + take >= g_serve_len)
             g_transfer_until = 0;
+        return 1;
+    }
+
+    if (strncmp(pkt, "RAD1 ", 5) == 0) {
+        int hdr, take;
+
+        if (sscanf(pkt + 5, "%63s %d %31s %d", hash, &idx, ip, &port) < 2 || !valid_hash(hash))
+            return 1;
+        pick_target(&to, from, ip, port);
+
+        /* Answers only for the game the watch list is served for. */
+        if (g_ident.state != 0 || strcmp(g_serve_hash, hash) != 0 || g_set_len == 0 ||
+            idx < 0 || idx > (g_set_len - 1) / XERABORA_CHUNK)
+            return 1;
+
+        take = g_set_len - idx * XERABORA_CHUNK;
+        if (take > XERABORA_CHUNK)
+            take = XERABORA_CHUNK;
+
+        hdr = snprintf(reply, sizeof(reply), "RAE1 %d %d %d ", idx, take, g_set_len);
+        memcpy(reply + hdr, &g_set[idx * XERABORA_CHUNK], (size_t)take);
+        send_reply_both(sock, reply, (size_t)hdr + (size_t)take, sizeof(reply), &to, from);
+        if (idx == 0)
+            log_info("the set of this game goes to the agent: %d bytes", g_set_len);
         return 1;
     }
 

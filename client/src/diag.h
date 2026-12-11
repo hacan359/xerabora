@@ -25,8 +25,14 @@ void diag_set_test_mode(rc_client_t *client, int on);
 /* Appends a triggered achievement to the test session's file. */
 void diag_report_unlock(rc_client_t *client, uint32_t id);
 
-/* Writes every active achievement and the whole recording to a new
-   file. Returns 0 and the path on success. */
+/* Records an unlock. One that follows a large change of memory, shares
+   its snapshot with another or comes within a minute of the game's
+   start gets a report of its own two seconds later. */
+void diag_note_unlock(rc_client_t *client, uint32_t id);
+
+/* Writes the achievements unlocked during the recording, every active
+   one and the whole recording to a new file. Returns 0 and the path on
+   success. */
 int diag_save(rc_client_t *client, char *path, size_t size);
 
 /* The folder reports go to, "" when it cannot be created. */

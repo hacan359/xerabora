@@ -244,7 +244,7 @@ button { cursor: pointer; }
 
 /* ==== 20-layout.css ==== */
 /* ---- Layout -------------------------------------------------------------
-   Header, status strip, main column, footer. Under 720px the tabs are a
+   Header, status strip, main column. Under 720px the tabs are a
    fixed bar along the bottom. */
 .app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 .wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
@@ -313,9 +313,6 @@ select.lang:hover, select.lang:focus { border-color: var(--accent); color: var(-
 main.wrap { flex: 1; padding-top: 18px; padding-bottom: 32px; container: page / inline-size; }
 .tab { animation: fadein 0.22s var(--ease); }
 
-footer { border-top: 1px solid var(--line); }
-footer .wrap { display: flex; align-items: center; gap: 10px; height: 52px; }
-footer .clock { margin-left: auto; font: 13px var(--font-mono); color: var(--ink-mute); }
 
 @media (max-width: 960px) {
   nav.tabs { margin-left: 2px; }
@@ -338,7 +335,6 @@ footer .clock { margin-left: auto; font: 13px var(--font-mono); color: var(--ink
   }
   nav.tabs button { flex: 1; padding: 12px 0; font-size: 10.5px; letter-spacing: 0.06em; }
   main.wrap { padding-bottom: 96px; }
-  footer { display: none; }
   .status .counters { display: none; }
 }
 
@@ -553,26 +549,24 @@ footer .clock { margin-left: auto; font: 13px var(--font-mono); color: var(--ink
   .card .name { font-size: 14px; }
 }
 
-/* ---- Switch: a label, a line of text, a toggle ---- */
-.switch {
-  display: flex; align-items: center; gap: 14px;
-  padding: 10px 14px; margin-bottom: 14px; cursor: pointer; user-select: none;
-  background: var(--bg-raised); border: 1px solid var(--line); border-radius: var(--radius);
+/* ---- Mode switch: console on the left, emulator on the right ---- */
+.modesw {
+  display: inline-flex; align-items: center; gap: 12px;
+  padding: 9px 14px; margin-bottom: 14px; cursor: pointer; user-select: none;
+  background: var(--bg-raised); border: 1px solid var(--line); border-radius: 999px;
+  font: 600 12px/1 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase;
   transition: border-color 0.2s;
 }
-.switch:hover { border-color: var(--line-strong); }
-.switch .k { font: 600 12px/1 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); white-space: nowrap; }
-.switch .d { color: var(--ink-soft); font-size: 13.5px; flex: 1; min-width: 0; }
-.switch .tog { width: 40px; height: 22px; border-radius: 999px; background: var(--line-strong); position: relative; flex: none; transition: background 0.2s; }
-.switch .tog::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--white); transition: transform 0.2s var(--ease); }
-.switch.on .tog { background: var(--ok); }
-.switch.on .tog::after { transform: translateX(18px); }
-.switch.busy { opacity: 0.5; pointer-events: none; }
-@container page (max-width: 560px) {
-  .switch { flex-wrap: wrap; }
-  .switch .d { flex-basis: 100%; order: 3; }
-  .switch .tog { margin-left: auto; }
-}
+.modesw:hover { border-color: var(--line-strong); }
+.modesw .a { color: var(--ink); }
+.modesw .b { color: var(--ink-mute); }
+.modesw.on .a { color: var(--ink-mute); }
+.modesw.on .b { color: var(--ink); }
+.modesw .tog { width: 40px; height: 22px; border-radius: 999px; background: var(--accent); position: relative; flex: none; }
+.modesw .tog::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--white); transition: transform 0.2s var(--ease); }
+.modesw.on .tog::after { transform: translateX(18px); }
+.modesw.busy { opacity: 0.5; pointer-events: none; }
+.modesw .warn { text-transform: none; letter-spacing: 0; font: 13px var(--font-mono); }
 
 /* ---- Buttons and forms ---- */
 .btn {
@@ -590,16 +584,31 @@ footer .clock { margin-left: auto; font: 13px var(--font-mono); color: var(--ink
 .btn:disabled { opacity: 0.5; cursor: default; filter: none; }
 .btn.sm { padding: 7px 10px; font-size: 10.5px; }
 
-.set { max-width: 520px; }
-.set .block { margin-bottom: 26px; }
+/* ---- Settings: panes in two columns, one on a narrow page ---- */
+.set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.pane { background: var(--bg-raised); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px 18px; }
+.pane.wide { grid-column: 1 / -1; }
+.pane .head { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 22px; }
+.pane .head .k { font: 600 12.5px/1.2 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); }
+.pane .tog { width: 40px; height: 22px; border-radius: 999px; background: var(--line-strong); position: relative; flex: none; cursor: pointer; transition: background 0.2s; }
+.pane .tog::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--white); transition: transform 0.2s var(--ease); }
+.pane.on .tog { background: var(--ok); }
+.pane.on .tog::after { transform: translateX(18px); }
+.pane.busy .tog { opacity: 0.5; pointer-events: none; }
+.pane .who { margin-top: 10px; font: 15px var(--font-mono); color: var(--ok); overflow-wrap: anywhere; }
+.pane .who a { color: inherit; }
+.pane .subsets { margin-top: 12px; }
 .set label { display: block; color: var(--ink-mute); font: 600 10.5px/1 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; margin: 14px 0 6px; }
-.set .note { color: var(--ink-soft); font-size: 13.5px; margin-top: 6px; }
-.set .links { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; }
+.set .note { color: var(--ink-soft); font-size: 13.5px; margin-top: 8px; }
+.set .links { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 14px; }
 .set .links a { font: 600 11px/1 var(--font-display); letter-spacing: 0.12em; color: var(--accent); text-decoration: none; }
 .set .links a:hover { color: var(--ink); }
 .set .links + .note { margin-top: 14px; }
-.set .msg { font: 13px var(--font-mono); margin-top: 10px; min-height: 1.3em; }
-.set .btn { margin-top: 12px; }
+.set .msg { font: 13px var(--font-mono); margin-top: 10px; }
+.set .btn { margin-top: 14px; }
+@container page (max-width: 720px) {
+  .set { grid-template-columns: minmax(0, 1fr); }
+}
 input.f, select.f {
   width: 100%; background: var(--bg-sunken); border: 1px solid var(--line); color: var(--ink);
   padding: 10px 12px; border-radius: var(--radius-sm); font: 14px var(--font-mono);
@@ -1187,7 +1196,6 @@ const LANG = {
     "BOARDS": "TABLAS",
     "SETTINGS": "AJUSTES",
     "SOFTCORE": "SOFTCORE",
-    "FLASH": "FLASH",
     "HARDCORE": "HARDCORE",
     "HIDE": "OCULTAR",
     "{n} hidden": "{n} ocultos",
@@ -1278,19 +1286,7 @@ const LANG = {
     "key": "clave",
     "(saved, paste to replace)": "(guardada, pega otra para cambiarla)",
     "SAVE KEY": "GUARDAR CLAVE",
-    "FOLLOW MY PLAY": "SEGUIR MI PARTIDA",
-    "open to the network": "abierta a la red",
-    "(no network address found yet)": "(todavía no se encontró ninguna dirección de red)",
-    "type that address into a phone or tablet on the same Wi-Fi and add the page to the home screen. Other devices watch; settings and QUIT stay here. On Windows, allow xerabora through the firewall when it asks.": "escribe esa dirección en un móvil o tablet en la misma Wi-Fi y añade la página a la pantalla de inicio. Los otros dispositivos solo miran; los ajustes y SALIR se quedan aquí. En Windows, permite xerabora en el firewall cuando lo pida.",
-    "CLOSE TO THIS PC": "CERRAR A ESTE PC",
-    "the page is reachable from this PC only. Open it to the network and any phone, tablet or second PC on the same Wi-Fi can watch this tracker.": "la página solo es accesible desde este PC. Ábrela a la red y cualquier móvil, tablet o segundo PC en la misma Wi-Fi podrá ver este seguimiento.",
-    "OPEN TO THE NETWORK": "ABRIR A LA RED",
     "UNLOCK ON THE TV": "LOGRO EN LA TV",
-    "an unlock shows on the TV: the badge and the title over the game.": "un logro aparece en la TV: la insignia y el título sobre el juego.",
-    "some games break their picture under it. Turn it off for those; unlocks still show here.": "algunos juegos rompen su imagen debajo. Apágalo para ellos; los logros siguen apareciendo aquí.",
-    "KEEP IT OFF THE TV": "NO MOSTRAR EN LA TV",
-    "unlocks show on this page only; the TV stays untouched.": "los logros aparecen solo en esta página; la TV queda intacta.",
-    "SHOW ON THE TV": "MOSTRAR EN LA TV",
     "signing in...": "entrando...",
     "failed": "falló",
     "Quit xerabora? Console telemetry and unlocks stop.": "¿Salir de xerabora? La telemetría de la consola y los desbloqueos se detienen.",
@@ -1325,9 +1321,6 @@ const LANG = {
     "AUTHOR ORDER": "ORDEN DEL AUTOR",
     "PROGRESSION PATH": "RUTA DE PROGRESION",
     "MEDIAN TIME": "TIEMPO MEDIANO",
-    "the console has LIVE while it streams; following takes over when it stops": "la consola tiene EN VIVO mientras transmite; el seguimiento toma el relevo cuando se detiene",
-    "LIVE shows the game you are in on any emulator with RetroAchievements, and the unlocks as they land": "EN VIVO muestra el juego en el que estás en cualquier emulador con RetroAchievements, y los desbloqueos en cuanto llegan",
-    "off. Turn it on and LIVE follows your account on any emulator with RetroAchievements": "desactivado. Actívalo y EN VIVO sigue tu cuenta en cualquier emulador con RetroAchievements",
     "ACHIEVEMENTS": "LOGROS",
     "POINTS": "PUNTOS",
     "BEATEN AT": "SUPERADO EN",
@@ -1406,15 +1399,6 @@ const LANG = {
     "filter and order": "filtro y orden",
     "show UP NEXT": "mostrar LO SIGUIENTE",
     "hide UP NEXT": "ocultar LO SIGUIENTE",
-    "your Discord profile shows the game, what you are doing in it and the last unlock.": "Tu perfil de Discord muestra el juego, lo que haces en él y el último logro.",
-    "HIDE FROM DISCORD": "OCULTAR EN DISCORD",
-    "Discord shows nothing about your play.": "Discord no muestra nada sobre tu partida.",
-    "SHOW ON DISCORD": "MOSTRAR EN DISCORD",
-    "DIAGNOSTICS": "DIAGNÓSTICO",
-    "test mode is on: every achievement can trigger again, and nothing is sent to RetroAchievements. Each one that triggers is written to a file with its conditions and the memory it read.": "El modo de prueba está activo: cada logro puede dispararse de nuevo y no se envía nada a RetroAchievements. Cada uno que se dispara se guarda en un archivo con sus condiciones y la memoria que leyó.",
-    "BACK TO NORMAL PLAY": "VOLVER AL JUEGO NORMAL",
-    "test mode checks achievements without touching your account: every achievement can trigger again, nothing is sent to RetroAchievements, and each trigger is written to a file.": "El modo de prueba comprueba los logros sin tocar tu cuenta: cada logro puede dispararse de nuevo, no se envía nada a RetroAchievements y cada disparo se guarda en un archivo.",
-    "START TEST MODE": "INICIAR MODO DE PRUEBA",
     "an achievement did not unlock, or unlocked by itself? Save the last minute right after it happens and attach the file to your report.": "¿Un logro no se desbloqueó o se desbloqueó solo? Guarda el último minuto justo después y adjunta el archivo a tu informe.",
     "SAVE THE LAST MINUTE": "GUARDAR EL ÚLTIMO MINUTO",
     "files go to {dir}": "los archivos se guardan en {dir}",
@@ -1431,6 +1415,13 @@ const LANG = {
     "keyboard: arrows, Z ✕, X ○, A □, S △, Q L1, W R1, 1 L2, 2 R2, Enter START, Backspace SELECT, C L3, V R3": "teclado: flechas, Z ✕, X ○, A □, S △, Q L1, W R1, 1 L2, 2 R2, Enter START, Retroceso SELECT, C L3, V R3",
     "NETWORK GAMEPAD &middot; EXPERIMENTAL": "MANDO EN RED &middot; EXPERIMENTAL",
     "no console yet: turn on RA network gamepad in OPL's network settings and stay on the same network": "aún no hay consola: activa RA network gamepad en los ajustes de red de OPL y usa la misma red",
+    "Opens this page to devices on your network.": "Abre la página a los dispositivos de tu red.",
+    "Shows unlocks on the TV.": "Muestra los logros en la TV.",
+    "Turns hardcore mode on and off.": "Activa y desactiva el modo hardcore.",
+    "Off for this game: it runs with patches. Check the game again.": "No funciona: el juego tiene parches. Comprueba el juego otra vez.",
+    "Shows your game in Discord.": "Muestra tu juego en Discord.",
+    "Writes unlocks to a file, not to RetroAchievements.": "Escribe los logros en un archivo, no en RetroAchievements.",
+    "(no network address found yet)": "(todavía no se encontró ninguna dirección de red)",
   },
   "pt-BR": {
     "LIVE": "AO VIVO",
@@ -1439,7 +1430,6 @@ const LANG = {
     "BOARDS": "PLACARES",
     "SETTINGS": "AJUSTES",
     "SOFTCORE": "SOFTCORE",
-    "FLASH": "FLASH",
     "HARDCORE": "HARDCORE",
     "HIDE": "OCULTAR",
     "{n} hidden": "{n} ocultas",
@@ -1530,19 +1520,7 @@ const LANG = {
     "key": "chave",
     "(saved, paste to replace)": "(salva, cole outra para trocar)",
     "SAVE KEY": "SALVAR CHAVE",
-    "FOLLOW MY PLAY": "SEGUIR MINHA JOGATINA",
-    "open to the network": "aberta para a rede",
-    "(no network address found yet)": "(nenhum endereço de rede encontrado ainda)",
-    "type that address into a phone or tablet on the same Wi-Fi and add the page to the home screen. Other devices watch; settings and QUIT stay here. On Windows, allow xerabora through the firewall when it asks.": "digite esse endereço num celular ou tablet na mesma Wi-Fi e adicione a página à tela inicial. Os outros dispositivos só acompanham; os ajustes e SAIR ficam aqui. No Windows, libere o xerabora no firewall quando ele pedir.",
-    "CLOSE TO THIS PC": "FECHAR NESTE PC",
-    "the page is reachable from this PC only. Open it to the network and any phone, tablet or second PC on the same Wi-Fi can watch this tracker.": "a página só é acessível deste PC. Abra para a rede e qualquer celular, tablet ou segundo PC na mesma Wi-Fi pode acompanhar este rastreador.",
-    "OPEN TO THE NETWORK": "ABRIR PARA A REDE",
     "UNLOCK ON THE TV": "CONQUISTA NA TV",
-    "an unlock shows on the TV: the badge and the title over the game.": "uma conquista aparece na TV: o emblema e o título sobre o jogo.",
-    "some games break their picture under it. Turn it off for those; unlocks still show here.": "alguns jogos quebram a imagem embaixo dele. Desligue para esses; as conquistas continuam aparecendo aqui.",
-    "KEEP IT OFF THE TV": "NÃO MOSTRAR NA TV",
-    "unlocks show on this page only; the TV stays untouched.": "as conquistas aparecem só nesta página; a TV fica intacta.",
-    "SHOW ON THE TV": "MOSTRAR NA TV",
     "signing in...": "entrando...",
     "failed": "falhou",
     "Quit xerabora? Console telemetry and unlocks stop.": "Sair do xerabora? A telemetria do console e os desbloqueios param.",
@@ -1577,9 +1555,6 @@ const LANG = {
     "AUTHOR ORDER": "ORDEM DO AUTOR",
     "PROGRESSION PATH": "CAMINHO DA PROGRESSÃO",
     "MEDIAN TIME": "TEMPO MEDIANO",
-    "the console has LIVE while it streams; following takes over when it stops": "o console tem o AO VIVO enquanto transmite; o acompanhamento assume quando ele para",
-    "LIVE shows the game you are in on any emulator with RetroAchievements, and the unlocks as they land": "AO VIVO mostra o jogo em que você está em qualquer emulador com RetroAchievements, e os desbloqueios assim que caem",
-    "off. Turn it on and LIVE follows your account on any emulator with RetroAchievements": "desligado. Ligue e AO VIVO segue sua conta em qualquer emulador com RetroAchievements",
     "ACHIEVEMENTS": "CONQUISTAS",
     "POINTS": "PONTOS",
     "BEATEN AT": "ZERADO EM",
@@ -1658,15 +1633,6 @@ const LANG = {
     "filter and order": "filtro e ordem",
     "show UP NEXT": "mostrar A SEGUIR",
     "hide UP NEXT": "ocultar A SEGUIR",
-    "your Discord profile shows the game, what you are doing in it and the last unlock.": "Seu perfil do Discord mostra o jogo, o que você está fazendo nele e a última conquista.",
-    "HIDE FROM DISCORD": "OCULTAR NO DISCORD",
-    "Discord shows nothing about your play.": "O Discord não mostra nada sobre o seu jogo.",
-    "SHOW ON DISCORD": "MOSTRAR NO DISCORD",
-    "DIAGNOSTICS": "DIAGNÓSTICO",
-    "test mode is on: every achievement can trigger again, and nothing is sent to RetroAchievements. Each one that triggers is written to a file with its conditions and the memory it read.": "O modo de teste está ligado: cada conquista pode disparar de novo e nada é enviado ao RetroAchievements. Cada uma que dispara é gravada em um arquivo com suas condições e a memória que leu.",
-    "BACK TO NORMAL PLAY": "VOLTAR AO JOGO NORMAL",
-    "test mode checks achievements without touching your account: every achievement can trigger again, nothing is sent to RetroAchievements, and each trigger is written to a file.": "O modo de teste verifica as conquistas sem tocar na sua conta: cada conquista pode disparar de novo, nada é enviado ao RetroAchievements e cada disparo é gravado em um arquivo.",
-    "START TEST MODE": "INICIAR MODO DE TESTE",
     "an achievement did not unlock, or unlocked by itself? Save the last minute right after it happens and attach the file to your report.": "Uma conquista não desbloqueou ou desbloqueou sozinha? Salve o último minuto logo depois e anexe o arquivo ao seu relato.",
     "SAVE THE LAST MINUTE": "SALVAR O ÚLTIMO MINUTO",
     "files go to {dir}": "os arquivos vão para {dir}",
@@ -1683,6 +1649,13 @@ const LANG = {
     "keyboard: arrows, Z ✕, X ○, A □, S △, Q L1, W R1, 1 L2, 2 R2, Enter START, Backspace SELECT, C L3, V R3": "teclado: setas, Z ✕, X ○, A □, S △, Q L1, W R1, 1 L2, 2 R2, Enter START, Backspace SELECT, C L3, V R3",
     "NETWORK GAMEPAD &middot; EXPERIMENTAL": "CONTROLE PELA REDE &middot; EXPERIMENTAL",
     "no console yet: turn on RA network gamepad in OPL's network settings and stay on the same network": "ainda sem console: ative RA network gamepad nas configurações de rede do OPL e fique na mesma rede",
+    "Opens this page to devices on your network.": "Abre a página para os aparelhos da sua rede.",
+    "Shows unlocks on the TV.": "Mostra as conquistas na TV.",
+    "Turns hardcore mode on and off.": "Liga e desliga o modo hardcore.",
+    "Off for this game: it runs with patches. Check the game again.": "Não funciona: o jogo tem patches. Verifique o jogo de novo.",
+    "Shows your game in Discord.": "Mostra seu jogo no Discord.",
+    "Writes unlocks to a file, not to RetroAchievements.": "Grava as conquistas em um arquivo, não no RetroAchievements.",
+    "(no network address found yet)": "(nenhum endereço de rede encontrado ainda)",
   },
   "ru": {
     "LIVE": "ЭФИР",
@@ -1691,7 +1664,6 @@ const LANG = {
     "BOARDS": "ТАБЛИЦЫ",
     "SETTINGS": "НАСТРОЙКИ",
     "SOFTCORE": "SOFTCORE",
-    "FLASH": "ВСПЫШКА",
     "HARDCORE": "HARDCORE",
     "HIDE": "СКРЫТЬ",
     "{n} hidden": "{n} скрыто",
@@ -1766,12 +1738,12 @@ const LANG = {
     "TRACKING NOW &middot; FROM CONSOLE MEMORY": "ОТСЛЕЖИВАЕТСЯ СЕЙЧАС &middot; ИЗ ПАМЯТИ КОНСОЛИ",
     "{n} LEADERBOARDS &middot; CLICK ONE TO EXPAND": "{n} ТАБЛИЦ ЛИДЕРОВ &middot; НАЖМИТЕ НА ОДНУ, ЧТОБЫ РАЗВЕРНУТЬ",
     "no entries": "нет записей",
-    "OTHER DEVICES": "ДРУГИЕ УСТРОЙСТВА",
+    "OTHER DEVICES": "ДОСТУП С ДРУГИХ УСТРОЙСТВ",
     "this page is open from {host}": "Эта страница открыта с {host}",
     "account, Web API key, the network switch and QUIT are changed on the PC that runs xerabora; from here you watch.": "Учётная запись, ключ Web API, сетевой переключатель и ВЫХОД меняются на ПК, где запущен xerabora; отсюда вы только смотрите.",
     "signed in as {user}": "Вы вошли как {user}",
     "RETROACHIEVEMENTS ACCOUNT": "УЧЁТНАЯ ЗАПИСЬ RETROACHIEVEMENTS",
-    "unlocks from the console are credited to this account": "Разблокировки с консоли зачисляются на эту учётную запись.",
+    "unlocks from the console are credited to this account": "Достижения будут засчитываться на эту учётную запись.",
     "SIGN OUT": "ВЫЙТИ",
     "the account your unlocks are credited to; only a login token is stored": "Учётная запись, на которую зачисляются ваши разблокировки; хранится только токен входа",
     "username": "Имя пользователя",
@@ -1782,19 +1754,7 @@ const LANG = {
     "key": "ключ",
     "(saved, paste to replace)": "(сохранён, вставьте другой, чтобы заменить)",
     "SAVE KEY": "СОХРАНИТЬ КЛЮЧ",
-    "FOLLOW MY PLAY": "СЛЕДИТЬ ЗА МОЕЙ ИГРОЙ",
-    "open to the network": "Открыта для сети",
-    "(no network address found yet)": "(сетевой адрес пока не найден)",
-    "type that address into a phone or tablet on the same Wi-Fi and add the page to the home screen. Other devices watch; settings and QUIT stay here. On Windows, allow xerabora through the firewall when it asks.": "Введите этот адрес на телефоне или планшете в той же сети Wi-Fi и добавьте страницу на главный экран. Другие устройства только следят; настройки и ВЫХОД остаются здесь. В Windows разрешите доступ xerabora, когда спросит брандмауэр.",
-    "CLOSE TO THIS PC": "ЗАКРЫТЬ ДЛЯ СЕТИ",
-    "the page is reachable from this PC only. Open it to the network and any phone, tablet or second PC on the same Wi-Fi can watch this tracker.": "Страница доступна только с этого ПК. Откройте её для сети, и любой телефон, планшет или второй ПК на той же сети Wi-Fi сможет следить за этим трекером.",
-    "OPEN TO THE NETWORK": "ОТКРЫТЬ ДЛЯ СЕТИ",
-    "UNLOCK ON THE TV": "РАЗБЛОКИРОВКА НА ТВ",
-    "an unlock shows on the TV: the badge and the title over the game.": "Разблокировка показывается на ТВ: значок и название поверх игры",
-    "some games break their picture under it. Turn it off for those; unlocks still show here.": "В некоторых играх уведомление портит картинку. Для таких игр выключите его; разблокировки всё равно появятся здесь.",
-    "KEEP IT OFF THE TV": "НЕ ПОКАЗЫВАТЬ НА ТВ",
-    "unlocks show on this page only; the TV stays untouched.": "Разблокировки показываются только на этой странице; ТВ остаётся нетронутым.",
-    "SHOW ON THE TV": "ПОКАЗЫВАТЬ НА ТВ",
+    "UNLOCK ON THE TV": "ЭФФЕКТЫ НА ТВ",
     "signing in...": "Вход...",
     "failed": "Не удалось",
     "Quit xerabora? Console telemetry and unlocks stop.": "Выйти из xerabora? Телеметрия консоли и разблокировки остановятся.",
@@ -1829,9 +1789,6 @@ const LANG = {
     "AUTHOR ORDER": "ПОРЯДОК АВТОРА",
     "PROGRESSION PATH": "ПУТЬ ПРОГРЕССИИ",
     "MEDIAN TIME": "МЕДИАННОЕ ВРЕМЯ",
-    "the console has LIVE while it streams; following takes over when it stops": "Пока консоль передаёт данные, ЭФИР показывает её; когда она остановится, включится слежение",
-    "LIVE shows the game you are in on any emulator with RetroAchievements, and the unlocks as they land": "ЭФИР показывает игру, в которой вы находитесь в любом эмуляторе с RetroAchievements, и разблокировки по мере их открытия",
-    "off. Turn it on and LIVE follows your account on any emulator with RetroAchievements": "Выключено. Включите, чтобы ЭФИР начал следить за вашей учётной записью в любом эмуляторе с RetroAchievements",
     "ACHIEVEMENTS": "ДОСТИЖЕНИЯ",
     "POINTS": "ОЧКИ",
     "BEATEN AT": "ПРОЙДЕНО ЗА",
@@ -1933,15 +1890,6 @@ const LANG = {
     "session {time}": "сессия {time}",
     "OBS: browser source with this address, {w}×{h}": "OBS: источник «Браузер» с этим адресом, {w}×{h}",
     "RetroAchievements on a real PlayStation 2": "RetroAchievements на настоящей PlayStation 2",
-    "your Discord profile shows the game, what you are doing in it and the last unlock.": "В профиле Discord видно игру, что вы в ней делаете, и последнее достижение.",
-    "HIDE FROM DISCORD": "СКРЫТЬ ИЗ DISCORD",
-    "Discord shows nothing about your play.": "Discord ничего не показывает о вашей игре.",
-    "SHOW ON DISCORD": "ПОКАЗЫВАТЬ В DISCORD",
-    "DIAGNOSTICS": "ДИАГНОСТИКА",
-    "test mode is on: every achievement can trigger again, and nothing is sent to RetroAchievements. Each one that triggers is written to a file with its conditions and the memory it read.": "Режим теста включён: каждое достижение может сработать заново, в RetroAchievements ничего не отправляется. Каждое сработавшее записывается в файл с условиями и памятью, которую оно читало.",
-    "BACK TO NORMAL PLAY": "ВЕРНУТЬСЯ К ОБЫЧНОЙ ИГРЕ",
-    "test mode checks achievements without touching your account: every achievement can trigger again, nothing is sent to RetroAchievements, and each trigger is written to a file.": "Режим теста проверяет достижения, не трогая аккаунт: каждое достижение может сработать заново, в RetroAchievements ничего не отправляется, каждое срабатывание записывается в файл.",
-    "START TEST MODE": "ВКЛЮЧИТЬ РЕЖИМ ТЕСТА",
     "an achievement did not unlock, or unlocked by itself? Save the last minute right after it happens and attach the file to your report.": "Достижение не засчиталось или открылось само? Сохраните последнюю минуту сразу после этого и приложите файл к сообщению об ошибке.",
     "SAVE THE LAST MINUTE": "СОХРАНИТЬ ПОСЛЕДНЮЮ МИНУТУ",
     "files go to {dir}": "Файлы сохраняются в {dir}",
@@ -1958,6 +1906,13 @@ const LANG = {
     "keyboard: arrows, Z ✕, X ○, A □, S △, Q L1, W R1, 1 L2, 2 R2, Enter START, Backspace SELECT, C L3, V R3": "клавиатура: стрелки, Z ✕, X ○, A □, S △, Q L1, W R1, 1 L2, 2 R2, Enter START, Backspace SELECT, C L3, V R3",
     "NETWORK GAMEPAD &middot; EXPERIMENTAL": "ГЕЙМПАД ПО СЕТИ &middot; ЭКСПЕРИМЕНТ",
     "no console yet: turn on RA network gamepad in OPL's network settings and stay on the same network": "консоли пока нет: включите RA network gamepad в сетевых настройках OPL и будьте в одной сети",
+    "Opens this page to devices on your network.": "Открывает страницу для устройств в вашей сети.",
+    "Shows unlocks on the TV.": "Включает и выключает визуальные эффекты на ТВ при получении достижений.",
+    "Turns hardcore mode on and off.": "Включает и выключает режим хардкора.",
+    "Off for this game: it runs with patches. Check the game again.": "Не работает: игра с патчами. Проверьте игру заново.",
+    "Shows your game in Discord.": "Показывает игру в Discord.",
+    "Writes unlocks to a file, not to RetroAchievements.": "Пишет достижения в файл, а не в RetroAchievements.",
+    "(no network address found yet)": "(сетевой адрес пока не найден)",
   },
 };
 
@@ -2665,15 +2620,6 @@ function Pts({ a, extra }) {
   return html`<span class="tag">${parts.map((p, i) => html`${i ? ' · ' : ''}${p}`)}</span>`;
 }
 
-/* Labelled toggle; `busy` greys it while the client answers. */
-function Switch({ on, label, text, busy, onToggle }) {
-  return html`<div class=${'switch' + (on ? ' on' : '') + (busy ? ' busy' : '')} onClick=${onToggle}>
-    <span class="k">${label}</span>
-    <span class="d">${text}</span>
-    <span class="tog" />
-  </div>`;
-}
-
 function Btn({ children, onClick, primary, danger, sm, disabled, type, id }) {
   const cls = 'btn' + (primary ? ' primary' : '') + (danger ? ' danger' : '') + (sm ? ' sm' : '');
   return html`<button class=${cls} onClick=${onClick} disabled=${disabled} type=${type || 'button'} id=${id}>${children}</button>`;
@@ -2774,18 +2720,14 @@ const framesText = computed(() => {
 });
 const sessionText = computed(() => fast.seconds.value ? hms(fast.seconds.value) : '—');
 
-/* FOLLOW MY PLAY: hidden on REMOTE and without a Web API key. Posts
-   /follow and fetches the state again. */
+/* Console or emulator: which play LIVE shows. Hidden on REMOTE and
+   without a Web API key. Posts /follow and fetches the state again. */
 function FollowSwitch({ s }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const f = s.follow || {}, li = s.login || {};
 
   if (REMOTE || !li.webapi) return null;
-  const text = err ? err
-    : s.console.connected ? t('the console has LIVE while it streams; following takes over when it stops')
-    : f.on ? t('LIVE shows the game you are in on any emulator with RetroAchievements, and the unlocks as they land')
-           : t('off. Turn it on and LIVE follows your account on any emulator with RetroAchievements');
 
   const toggle = async () => {
     setBusy(true); setErr('');
@@ -2795,7 +2737,12 @@ function FollowSwitch({ s }) {
     } catch (e) { setErr(t('could not reach the client')); }
     setBusy(false);
   };
-  return html`<${Switch} on=${!!f.on} label=${t('FOLLOW MY PLAY')} text=${text} busy=${busy} onToggle=${toggle} />`;
+  return html`<div class=${'modesw' + (f.on ? ' on' : '') + (busy ? ' busy' : '')} onClick=${toggle}>
+    <span class="a">${t('CONSOLE')}</span>
+    <span class="tog" role="switch" aria-checked=${!!f.on} />
+    <span class="b">${t('EMULATOR')}</span>
+    ${err && html`<span class="warn">${err}</span>`}
+  </div>`;
 }
 
 /* One line per counter in a tile: the string is split on its dots. */
@@ -3389,12 +3336,24 @@ const settingsKey = computed(() => {
   const s = S.state.value;
   if (!s) return '';
   const li = s.login || {}, lan = s.lan || {}, notice = s.notice || {};
-  const dc = s.discord || {}, diag = s.diag || {};
-  return [li.ok, li.user, li.webapi, lan.on, lan.url, notice.on, dc.available, dc.on, diag.test, diag.dir].join('|');
+  const dc = s.discord || {}, diag = s.diag || {}, hc = s.hardcore || {};
+  return [li.ok, li.user, li.webapi, lan.on, lan.url, notice.on, dc.available, dc.on, diag.test, diag.dir,
+          hc.available, hc.on, hc.active, hc.why].join('|');
 });
 
 function Msg({ text, good }) {
-  return html`<div class=${'msg ' + (good ? 'ok' : 'warn')}>${text}</div>`;
+  return text ? html`<div class=${'msg ' + (good ? 'ok' : 'warn')}>${text}</div>` : null;
+}
+
+/* One setting: a title, a toggle when it has one, the body under them. */
+function Pane({ title, on, busy, onToggle, wide, children }) {
+  return html`<div class=${'pane' + (wide ? ' wide' : '') + (on ? ' on' : '') + (busy ? ' busy' : '')}>
+    <div class="head">
+      <span class="k">${title}</span>
+      ${onToggle && html`<span class="tog" role="switch" aria-checked=${!!on} onClick=${onToggle} />`}
+    </div>
+    ${children}
+  </div>`;
 }
 
 function AccountBlock({ li }) {
@@ -3417,10 +3376,9 @@ function AccountBlock({ li }) {
     try { await refreshState(); } catch (err) { /* the poll catches up */ }
   };
 
-  return html`<div class="block">
-    <${Eyebrow}>${t('RETROACHIEVEMENTS ACCOUNT')}<//>
+  return html`<${Pane} title=${t('RETROACHIEVEMENTS ACCOUNT')}>
     ${li.ok
-      ? html`<div>${tv('signed in as {user}', { user: html`<span class="ok">${li.user}</span>` })}</div>
+      ? html`<div class="who">${li.user}</div>
           <div class="note">${t('unlocks from the console are credited to this account')}</div>
           <${Btn} onClick=${signOut}>${t('SIGN OUT')}<//>`
       : html`<div class="note">${t('the account your unlocks are credited to; only a login token is stored')}</div>
@@ -3430,7 +3388,7 @@ function AccountBlock({ li }) {
             <${Btn} type="submit" primary disabled=${busy}>${t('SIGN IN')}<//>
           </form>`}
     <${Msg} text=${msg[0]} good=${msg[1]} />
-  </div>`;
+  <//>`;
 }
 
 function KeyBlock({ li }) {
@@ -3454,8 +3412,7 @@ function KeyBlock({ li }) {
     setBusy(false);
   };
 
-  return html`<div class="block">
-    <${Eyebrow}>${t('WEB API KEY')}<//>
+  return html`<${Pane} title=${t('WEB API KEY')}>
     <div class="note">${tv('a read-only key that fills the library, leaderboards and profile. Get it at {link}, section "Keys", and paste it here.',
       { link: html`<a href="https://retroachievements.org/settings" target="_blank" rel="noopener">retroachievements.org/settings</a>` })}</div>
     <form onSubmit=${save}>
@@ -3464,7 +3421,7 @@ function KeyBlock({ li }) {
       <${Btn} type="submit" primary disabled=${busy}>${t('SAVE KEY')}<//>
     </form>
     <${Msg} text=${msg[0]} good=${msg[1]} />
-  </div>`;
+  <//>`;
 }
 
 function LanBlock({ lan }) {
@@ -3484,18 +3441,12 @@ function LanBlock({ lan }) {
     setBusy(false);
   };
 
-  return html`<div class="block">
-    <${Eyebrow}>${t('OTHER DEVICES')}<//>
-    ${lan.on
-      ? html`<div>${t('open to the network')}${lan.url
-            ? html`: <a class="ok" href=${lan.url}>${lan.url}</a>`
-            : ' ' + t('(no network address found yet)')}</div>
-          <div class="note">${t('type that address into a phone or tablet on the same Wi-Fi and add the page to the home screen. Other devices watch; settings and QUIT stay here. On Windows, allow xerabora through the firewall when it asks.')}</div>
-          <${Btn} onClick=${flip} disabled=${busy}>${t('CLOSE TO THIS PC')}<//>`
-      : html`<div class="note">${t('the page is reachable from this PC only. Open it to the network and any phone, tablet or second PC on the same Wi-Fi can watch this tracker.')}</div>
-          <${Btn} onClick=${flip} primary disabled=${busy}>${t('OPEN TO THE NETWORK')}<//>`}
+  return html`<${Pane} title=${t('OTHER DEVICES')} on=${!!lan.on} busy=${busy} onToggle=${flip}>
+    <div class="note">${t('Opens this page to devices on your network.')}</div>
+    ${lan.on && html`<div class="who">${lan.url
+      ? html`<a href=${lan.url}>${lan.url}</a>` : t('(no network address found yet)')}</div>`}
     <${Msg} text=${msg[0]} good=${msg[1]} />
-  </div>`;
+  <//>`;
 }
 
 function NoticeBlock({ notice }) {
@@ -3512,16 +3463,31 @@ function NoticeBlock({ notice }) {
     setBusy(false);
   };
 
-  return html`<div class="block">
-    <${Eyebrow}>${t('UNLOCK ON THE TV')}<//>
-    ${notice.on
-      ? html`<div>${t('an unlock shows on the TV: the badge and the title over the game.')}</div>
-          <div class="note">${t('some games break their picture under it. Turn it off for those; unlocks still show here.')}</div>
-          <${Btn} onClick=${flip} disabled=${busy}>${t('KEEP IT OFF THE TV')}<//>`
-      : html`<div class="note">${t('unlocks show on this page only; the TV stays untouched.')}</div>
-          <${Btn} onClick=${flip} primary disabled=${busy}>${t('SHOW ON THE TV')}<//>`}
+  return html`<${Pane} title=${t('UNLOCK ON THE TV')} on=${!!notice.on} busy=${busy} onToggle=${flip}>
+    <div class="note">${t('Shows unlocks on the TV.')}</div>
     <${Msg} text=${msg[0]} good=${msg[1]} />
-  </div>`;
+  <//>`;
+}
+
+function HardcoreBlock({ hc }) {
+  const [msg, setMsg] = useState(['', true]);
+  const [busy, setBusy] = useState(false);
+
+  const flip = async () => {
+    setBusy(true); setMsg(['', true]);
+    try {
+      const r = await postForm('/hardcore', { on: hc.on ? '0' : '1' });
+      if (!r.ok) { setMsg([r.error || t('failed'), false]); setBusy(false); return; }
+      await refreshState();
+    } catch (err) { setMsg([t('could not reach the client'), false]); }
+    setBusy(false);
+  };
+
+  return html`<${Pane} title="HARDCORE" on=${!!hc.on} busy=${busy} onToggle=${flip}>
+    <div class="note">${t('Turns hardcore mode on and off.')}</div>
+    ${hc.on && hc.why === 'mods' && html`<div class="msg warn">${t('Off for this game: it runs with patches. Check the game again.')}</div>`}
+    <${Msg} text=${msg[0]} good=${msg[1]} />
+  <//>`;
 }
 
 function DiscordBlock({ discord }) {
@@ -3538,15 +3504,10 @@ function DiscordBlock({ discord }) {
     setBusy(false);
   };
 
-  return html`<div class="block">
-    <${Eyebrow}>DISCORD<//>
-    ${discord.on
-      ? html`<div>${t('your Discord profile shows the game, what you are doing in it and the last unlock.')}</div>
-          <${Btn} onClick=${flip} disabled=${busy}>${t('HIDE FROM DISCORD')}<//>`
-      : html`<div class="note">${t('Discord shows nothing about your play.')}</div>
-          <${Btn} onClick=${flip} primary disabled=${busy}>${t('SHOW ON DISCORD')}<//>`}
+  return html`<${Pane} title="DISCORD" on=${!!discord.on} busy=${busy} onToggle=${flip}>
+    <div class="note">${t('Shows your game in Discord.')}</div>
     <${Msg} text=${msg[0]} good=${msg[1]} />
-  </div>`;
+  <//>`;
 }
 
 /* Test mode and the report of the last minute, for looking into an
@@ -3576,18 +3537,13 @@ function DiagBlock({ diag }) {
     setBusy(false);
   };
 
-  return html`<div class="block">
-    <${Eyebrow}>${t('DIAGNOSTICS')}<//>
-    ${diag.test
-      ? html`<div>${t('test mode is on: every achievement can trigger again, and nothing is sent to RetroAchievements. Each one that triggers is written to a file with its conditions and the memory it read.')}</div>
-          <${Btn} onClick=${flip} disabled=${busy}>${t('BACK TO NORMAL PLAY')}<//>`
-      : html`<div class="note">${t('test mode checks achievements without touching your account: every achievement can trigger again, nothing is sent to RetroAchievements, and each trigger is written to a file.')}</div>
-          <${Btn} onClick=${flip} primary disabled=${busy}>${t('START TEST MODE')}<//>`}
-    <div class="note">${t('an achievement did not unlock, or unlocked by itself? Save the last minute right after it happens and attach the file to your report.')}</div>
+  return html`<${Pane} title=${t('TEST MODE')} on=${!!diag.test} busy=${busy} onToggle=${flip}>
+    <div class="note">${t('Writes unlocks to a file, not to RetroAchievements.')}</div>
     <${Btn} onClick=${save} disabled=${busy}>${t('SAVE THE LAST MINUTE')}<//>
+    <div class="note">${t('an achievement did not unlock, or unlocked by itself? Save the last minute right after it happens and attach the file to your report.')}</div>
     ${diag.dir && html`<div class="note">${t('files go to {dir}', { dir: diag.dir })}</div>`}
     <${Msg} text=${msg[0]} good=${msg[1]} />
-  </div>`;
+  <//>`;
 }
 
 
@@ -3613,9 +3569,8 @@ function AboutBlock() {
   const rel = latestRelease.value;
   const newer = rel && v && rel.tag_name !== 'v' + v;
 
-  return html`<div class="block">
-    <${Eyebrow}>${t('ABOUT')}<//>
-    <div>xeRAbora <span class="ok">${v ? 'v' + v : ''}</span></div>
+  return html`<${Pane} title=${t('ABOUT')} wide>
+    <div class="who">xeRAbora ${v ? 'v' + v : ''}</div>
     ${rel && html`<div class="note">${newer
       ? tv('{tag} is out: {link}', { tag: rel.tag_name, link: html`<a class="ok" href=${rel.html_url} target="_blank" rel="noopener">${t('download')}</a>` })
       : t('this is the latest release')}</div>`}
@@ -3628,18 +3583,17 @@ function AboutBlock() {
       <a href="https://hacan359.github.io/xerabora/" target="_blank" rel="noopener">${t('PROJECT PAGE')}</a>
     </div>
     <div class="note">${t('Built on Open PS2 Loader, rcheevos and ps2sdk. The Android app by MrRexD. The PC client is MIT; the OPL fork keeps OPL\'s AFL 3.0.')}</div>
-  </div>`;
+  <//>`;
 }
 
 /* The look of the page, per browser like the language. */
 function ThemeBlock() {
-  return html`<div class="block">
-    <${Eyebrow}>${t('THEME')}<//>
+  return html`<${Pane} title=${t('THEME')}>
     <div class="subsets">
       ${THEMES.map(([k, label]) => html`<${Chip} key=${k} on=${S.theme.value === k} onClick=${() => setPref('theme', k)}>${t(label)}<//>`)}
     </div>
     <div class="note">${t('kept in this browser, like the language')}</div>
-  </div>`;
+  <//>`;
 }
 
 function SettingsTab() {
@@ -3649,15 +3603,17 @@ function SettingsTab() {
   const lan = (s && s.lan) || { on: false, url: '' };
   const notice = (s && s.notice) || { on: true };
   const discord = (s && s.discord) || { available: false, on: false };
+  const hc = (s && s.hardcore) || { available: false, on: false, active: false, why: '' };
   const diag = (s && s.diag) || { test: false, dir: '' };
 
   if (REMOTE) {
     return html`<div class="tab"><div class="set">
-      <${Eyebrow}>${t('OTHER DEVICES')}<//>
-      <div>${tv('this page is open from {host}', { host: html`<span class="ok">${location.host}</span>` })}</div>
-      <div class="note">${t('account, Web API key, the network switch and QUIT are changed on the PC that runs xerabora; from here you watch.')}</div>
-      ${li.ok && html`<div style=${{ marginTop: '14px' }}>${tv('signed in as {user}', { user: html`<span class="ok">${li.user}</span>` })}</div>`}
-      <div style=${{ marginTop: '26px' }}><${ThemeBlock} /></div>
+      <${Pane} title=${t('OTHER DEVICES')} wide>
+        <div>${tv('this page is open from {host}', { host: html`<span class="ok">${location.host}</span>` })}</div>
+        <div class="note">${t('account, Web API key, the network switch and QUIT are changed on the PC that runs xerabora; from here you watch.')}</div>
+        ${li.ok && html`<div class="note">${tv('signed in as {user}', { user: html`<span class="ok">${li.user}</span>` })}</div>`}
+      <//>
+      <${ThemeBlock} />
       <${AboutBlock} />
     </div></div>`;
   }
@@ -3665,8 +3621,9 @@ function SettingsTab() {
   return html`<div class="tab"><div class="set">
     <${AccountBlock} li=${li} />
     <${KeyBlock} li=${li} />
-    <${LanBlock} lan=${lan} />
+    ${hc.available && html`<${HardcoreBlock} hc=${hc} />`}
     <${NoticeBlock} notice=${notice} />
+    <${LanBlock} lan=${lan} />
     ${discord.available && html`<${DiscordBlock} discord=${discord} />`}
     <${DiagBlock} diag=${diag} />
     <${ThemeBlock} />
@@ -4263,7 +4220,7 @@ function PadTab() {
 }
 
 /* ==== 90-app.js ==== */
-/* ---- The page: header, status strip, the open tab, footer -------------- */
+/* ---- The page: header, status strip, the open tab -------------- */
 
 const linkStats = computed(() => {
   if (mode.value !== 'console') return '';
@@ -4272,9 +4229,6 @@ const linkStats = computed(() => {
   const pk = fast.packets.value;
   return pk ? t('{packets} packets', { packets: pk.toLocaleString() }) : '';
 });
-
-/* The footer clock: the console session time. */
-const clockText = computed(() => mode.value === 'console' && fast.seconds.value ? hms(fast.seconds.value) : '');
 
 /* Test mode keeps unlocks off the account; the header says so on every tab. */
 const testMode = computed(() => {
@@ -4338,16 +4292,6 @@ async function quit() {
   S.closed.value = true;
 }
 
-function Footer() {
-  const s = S.state.value;
-  const connected = !!(s && s.console.connected);
-  return html`<footer><div class="wrap">
-    <${Chip} on cls="static" title="every unlock is softcore">${t('SOFTCORE')}<//>
-    <${Chip} on=${connected} cls="static" title="the gold flash on the TV: lit while a console streams">${t('FLASH')}<//>
-    <span class="clock">${clockText}</span>
-  </div></footer>`;
-}
-
 function App() {
   if (S.closed.value)
     return html`<div class="closed">${t('xerabora is closed. This tab can be closed too.')}</div>`;
@@ -4371,7 +4315,6 @@ function App() {
         : tab === 'pad' ? html`<${PadTab} />`
         : html`<${SettingsTab} />`}
     </main>
-    <${Footer} />
     <${Toast} />
     <${PowerOn} />
   </div>`;

@@ -57,6 +57,12 @@ int console_notice(void);
 /* Asks the console to leave the game for the loader menu, the way the
    in-game reset combo does. 1 when sent, 0 with no console address. */
 int console_send_reset(void);
+
+/* The console started a game: the proof of the last one is dropped. */
+void console_game_started(void);
+
+/* 1 once after the state of the console's proof changed. */
+int console_take_mode_change(void);
 /* Sends one gamepad state to the console: buttons in libpad bit order,
    set bit = pressed, and four stick axes, 0x80 at rest. 1 when sent, 0
    with no console address. */

@@ -16,18 +16,14 @@ const framesText = computed(() => {
 });
 const sessionText = computed(() => fast.seconds.value ? hms(fast.seconds.value) : '—');
 
-/* FOLLOW MY PLAY: hidden on REMOTE and without a Web API key. Posts
-   /follow and fetches the state again. */
+/* Console or emulator: which play LIVE shows. Hidden on REMOTE and
+   without a Web API key. Posts /follow and fetches the state again. */
 function FollowSwitch({ s }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const f = s.follow || {}, li = s.login || {};
 
   if (REMOTE || !li.webapi) return null;
-  const text = err ? err
-    : s.console.connected ? t('the console has LIVE while it streams; following takes over when it stops')
-    : f.on ? t('LIVE shows the game you are in on any emulator with RetroAchievements, and the unlocks as they land')
-           : t('off. Turn it on and LIVE follows your account on any emulator with RetroAchievements');
 
   const toggle = async () => {
     setBusy(true); setErr('');
@@ -37,7 +33,12 @@ function FollowSwitch({ s }) {
     } catch (e) { setErr(t('could not reach the client')); }
     setBusy(false);
   };
-  return html`<${Switch} on=${!!f.on} label=${t('FOLLOW MY PLAY')} text=${text} busy=${busy} onToggle=${toggle} />`;
+  return html`<div class=${'modesw' + (f.on ? ' on' : '') + (busy ? ' busy' : '')} onClick=${toggle}>
+    <span class="a">${t('CONSOLE')}</span>
+    <span class="tog" role="switch" aria-checked=${!!f.on} />
+    <span class="b">${t('EMULATOR')}</span>
+    ${err && html`<span class="warn">${err}</span>`}
+  </div>`;
 }
 
 /* One line per counter in a tile: the string is split on its dots. */

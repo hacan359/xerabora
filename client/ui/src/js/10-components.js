@@ -159,15 +159,6 @@ function Pts({ a, extra }) {
   return html`<span class="tag">${parts.map((p, i) => html`${i ? ' · ' : ''}${p}`)}</span>`;
 }
 
-/* Labelled toggle; `busy` greys it while the client answers. */
-function Switch({ on, label, text, busy, onToggle }) {
-  return html`<div class=${'switch' + (on ? ' on' : '') + (busy ? ' busy' : '')} onClick=${onToggle}>
-    <span class="k">${label}</span>
-    <span class="d">${text}</span>
-    <span class="tog" />
-  </div>`;
-}
-
 function Btn({ children, onClick, primary, danger, sm, disabled, type, id }) {
   const cls = 'btn' + (primary ? ' primary' : '') + (danger ? ' danger' : '') + (sm ? ' sm' : '');
   return html`<button class=${cls} onClick=${onClick} disabled=${disabled} type=${type || 'button'} id=${id}>${children}</button>`;

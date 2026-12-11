@@ -20,7 +20,7 @@ start below, then write to us with the two logs.
 | Achievements stopped after an update | Run **RA: check game support** again on the game. |
 | The game stops loading about a minute in | You started it from a network share. Put the image on a USB stick or use the disc. |
 | The achievement is on the page, the TV did not flash | Look for `console acknowledged unlock notice` in `xerabora.log`. If the line is missing, check the network. If it is there, tell us the game. |
-| "Port busy" on the page | Another copy of the client is running. Press QUIT in its footer or end it in Task Manager. |
+| "Port busy" on the page | Another copy of the client is running. Press QUIT in its header or end it in Task Manager. |
 | Items missing or buttons dead in the game | Turn on **Mode 6** in the game's compatibility settings. |
 | The console and the computer are on different networks | Set **RA client IP**, see [USAGE](USAGE.md#console-behind-a-router). |
 

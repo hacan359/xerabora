@@ -7,6 +7,7 @@
     RAP1 <console-ip> <port>          discovery, sent from inside the game
     RAQ1 <hash> <serial> <ip> <port>  "do you know this image?", from the menu
     RAG1 <hash> <index> <ip> <port>   "send chunk <index> of the watch list"
+    RAD1 <hash> <index> <ip> <port>   "send chunk <index> of the game's set"
     RA15 ... <values>                 telemetry: one snapshot part per packet
     RAI1 <serial> <hash>              the running game and its image, once a second
 
@@ -19,6 +20,8 @@
     RAA1 WAIT                         still asking the RA server, retry
     RAA1 NO                           RA server does not know the image
     RAC1 <index> <length> <data>      one chunk of the watch list
+    RAE1 <index> <length> <total> <data>
+                                      one chunk of the game's set
 
   The console states its own address because the client may run behind
   NAT (a container), where the datagram's source address is rewritten.

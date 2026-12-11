@@ -123,6 +123,24 @@ that frame. The `bytes` field in the file header counts the direct
 values only; the snapshot header carries the full length, which is how
 the client tells which kind of agent it is talking to.
 
+## Fetch the achievement set
+
+Optional. The client sends the achievement set of an identified game.
+
+    console -> PC   RAD1 <hash> <index> <console-ip> <port>
+    PC -> console   RAE1 <index> <length> <total> <raw bytes>
+
+`hash` is the one `RAA1 OK` answered for. `total` is the size of the
+set in bytes, `length` the bytes in this chunk, 896 at most. The client
+sends nothing when it holds no set for that hash.
+
+The set is the RetroAchievements server's answer to the game-data
+request, JSON, byte for byte: titles, descriptions, points, badge names
+and the `MemAddr` definition of every achievement and leaderboard, and
+the entries the server adds itself (a warning to the player has an ID
+above 101000000). It holds nothing about the player. It stays on the
+player's device and is not published.
+
 ## Memory patches
 
 After the hash the file may carry one more tail: a
@@ -140,7 +158,8 @@ exist for an executable and names the ones it wants in `RAQ1`:
                     <kind> <entries> <name>        (n lines)
 
 The lines are separated by `\n`; `name` runs to the end of its line
-and is what the agent shows the user. When the client attaches
+and is what the agent shows the user. With hardcore switched on the
+client sends no patches and the first line is `RAW1 OK 0 HARDCORE`. When the client attaches
 patches, the title in `RAA1 OK` ends in ` [patch]`. The kinds a stored
 list carries are the agent's record of the user's choice: the
 reference agent sends them again with every `RAQ1` for that game.
@@ -186,13 +205,20 @@ mismatch means the snapshot changed mid-copy and is dropped.
 
 ## Which game is running
 
-    console -> PC   RAI1 <serial> <hash>
+    console -> PC   RAI1 <serial> <hash> [<mods> <proof>]
 
 Once a second while a game runs, when its watch list carries a hash.
 The snapshot header names the game by serial only, and a serial does
 not say which image it is. With this message a client that has never
 seen the game, on another PC for example, loads the right set without
 a new check from the menu.
+
+`mods` and `proof` come from a release build of the agent. `mods`, two
+hex digits, is a bit per thing that changes the game: 01 memory
+patches, 02 a forced video mode. `proof` is the md5, 32 hex digits, of
+`<key>:<serial>:<hash>:<mods>`, where `key` is the build key the
+release client carries too. A client grants hardcore only to a proof
+that holds with `mods` 00.
 
 ## Unlock notice
 

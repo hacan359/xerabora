@@ -1,4 +1,4 @@
-/* ---- The page: header, status strip, the open tab, footer -------------- */
+/* ---- The page: header, status strip, the open tab -------------- */
 
 const linkStats = computed(() => {
   if (mode.value !== 'console') return '';
@@ -7,9 +7,6 @@ const linkStats = computed(() => {
   const pk = fast.packets.value;
   return pk ? t('{packets} packets', { packets: pk.toLocaleString() }) : '';
 });
-
-/* The footer clock: the console session time. */
-const clockText = computed(() => mode.value === 'console' && fast.seconds.value ? hms(fast.seconds.value) : '');
 
 /* Test mode keeps unlocks off the account; the header says so on every tab. */
 const testMode = computed(() => {
@@ -73,16 +70,6 @@ async function quit() {
   S.closed.value = true;
 }
 
-function Footer() {
-  const s = S.state.value;
-  const connected = !!(s && s.console.connected);
-  return html`<footer><div class="wrap">
-    <${Chip} on cls="static" title="every unlock is softcore">${t('SOFTCORE')}<//>
-    <${Chip} on=${connected} cls="static" title="the gold flash on the TV: lit while a console streams">${t('FLASH')}<//>
-    <span class="clock">${clockText}</span>
-  </div></footer>`;
-}
-
 function App() {
   if (S.closed.value)
     return html`<div class="closed">${t('xerabora is closed. This tab can be closed too.')}</div>`;
@@ -106,7 +93,6 @@ function App() {
         : tab === 'pad' ? html`<${PadTab} />`
         : html`<${SettingsTab} />`}
     </main>
-    <${Footer} />
     <${Toast} />
     <${PowerOn} />
   </div>`;

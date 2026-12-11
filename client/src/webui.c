@@ -13,6 +13,7 @@
 #include "discord.h"
 #include "console.h"
 #include "follow.h"
+#include "hardcore.h"
 #include "log.h"
 #include "ra.h"
 #include "raweb.h"
@@ -519,6 +520,10 @@ static int build_state(char *buf, size_t size, rc_client_t *client)
     p += snprintf(p, (size_t)(end - p), "\"diag\":{\"test\":%s,", diag_test_mode() ? "true" : "false");
     json_field(&p, end, "dir", diag_dir());
     p += snprintf(p, (size_t)(end - p), "},");
+
+    p += snprintf(p, (size_t)(end - p), "\"hardcore\":{\"available\":%s,\"on\":%s,\"active\":%s,\"why\":\"%s\"},",
+                  hardcore_available() ? "true" : "false", hardcore_wanted() ? "true" : "false",
+                  ra_hardcore_now() ? "true" : "false", hardcore_why());
 
     /* Following: the account's play elsewhere, from the Web API. It
        shows on LIVE only while the console is not the source. */
@@ -1228,6 +1233,21 @@ static int serve_settings(sock_t c, const char *req, const char *body, rc_client
             log_warn("could not save the notice setting; it holds until exit");
         log_info(console_notice() ? "unlock notices to the TV turned on from the page"
                                   : "unlock notices to the TV turned off from the page");
+        n = snprintf(out, sizeof(out), "{\"ok\":true}");
+        respond(c, "application/json; charset=utf-8", out, n);
+        return 1;
+    }
+
+    if (strncmp(req, "POST /hardcore", 14) == 0) {
+        char on[8] = "";
+
+        /* The mode changes with the next game start, so the running
+           game is sent back to the loader. */
+        form_field(body, "on", on, sizeof(on));
+        hardcore_set_wanted(on[0] == '1');
+        console_send_reset();
+        g.dirty = 1;
+        log_info(hardcore_wanted() ? "hardcore turned on from the page" : "hardcore turned off from the page");
         n = snprintf(out, sizeof(out), "{\"ok\":true}");
         respond(c, "application/json; charset=utf-8", out, n);
         return 1;

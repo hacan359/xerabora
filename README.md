@@ -168,6 +168,34 @@ share do not get it. Limits and fixes:
   [protocol/PROTOCOL.md](protocol/PROTOCOL.md). The client knows
   nothing about the PS2, so an agent for another console can speak the
   same protocol.
+- What the client's page gets from the client:
+  [docs/STATE.md](docs/STATE.md).
+- Hardcore, for authors of agents:
+  [docs/HARDCORE.md](docs/HARDCORE.md).
+
+## Privacy
+
+The project runs no servers and collects no telemetry. Nothing is sent
+to the authors.
+
+- **On your computer.** The client keeps your RetroAchievements user
+  name, the login token, the Web API key if you entered one, and
+  `xerabora.log` in its folder
+  ([where](docs/CLIENT.md#where-the-client-keeps-its-files)). It does
+  not save your password. The files stay until you delete them; SIGN OUT
+  on SETTINGS removes the token.
+- **RetroAchievements.** The client sends your login, the hash of the
+  running game, unlocks, leaderboard entries and Rich Presence to
+  retroachievements.org, and loads badges and icons from there. The
+  RetroAchievements privacy policy covers that data.
+- **Discord.** With the DISCORD switch on, the client passes the game
+  title and Rich Presence to the Discord app on the same computer. The
+  switch is on by default; turn it off on SETTINGS.
+- **GitHub.** The ABOUT block on SETTINGS requests the latest release
+  number from api.github.com. The request carries no account data.
+- **Your network.** The console sends game memory to the client over
+  your local network. With OTHER DEVICES on, devices in the same
+  network can open the client's page.
 
 ## License
 

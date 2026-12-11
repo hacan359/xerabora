@@ -44,10 +44,71 @@ static unsigned int g_bytes; /* bytes per frame */
 static unsigned int g_head;  /* next slot to write */
 static unsigned int g_used;
 
+/* ---- Suspicious unlocks ------------------------------------------------ */
+
+/* A snapshot in which at least a quarter of the list changed, and no
+   fewer than 16 addresses: a save or a level arriving in memory. */
+#define DIAG_BURST_MIN    16
+/* Snapshots after such a change in which an unlock gets a report. */
+#define DIAG_BURST_WINDOW 120
+/* Seconds after the game's start in which an unlock gets a report. */
+#define DIAG_START_WINDOW 60
+/* Snapshots recorded after the unlock before the report is written. */
+#define DIAG_AUTO_DELAY   120
+#define DIAG_AUTO_MAX     10
+#define DIAG_NOTED        16
+
+struct diag_noted
+{
+    uint32_t id;
+    unsigned int seq;
+};
+
+static time_t g_started;
+static int g_burst_on;
+static unsigned int g_burst_seq;
+static unsigned int g_burst_changed;
+static unsigned int g_burst_of;
+static struct diag_noted g_noted[DIAG_NOTED];
+static unsigned int g_noted_count;
+static rc_client_t *g_auto_client;
+static unsigned int g_auto_wait; /* snapshots left before the report */
+static char g_auto_why[240];
+static int g_auto_written;
+
+static void auto_write(void);
+
 void diag_reset(void)
 {
     g_head = 0;
     g_used = 0;
+    g_started = time(NULL);
+    g_burst_on = 0;
+    g_noted_count = 0;
+    g_auto_wait = 0;
+    g_auto_why[0] = '\0';
+}
+
+/* Counts the watched addresses whose value differs from the previous
+   snapshot and stores the number of one where a large share changed. */
+static void note_burst(unsigned int seq, const unsigned char *now, const unsigned char *before)
+{
+    int i, n = watchlist_count();
+    unsigned int changed = 0;
+
+    for (i = 0; i < n && i < RA_WATCH_MAX; i++) {
+        unsigned int addr, size, off;
+
+        watchlist_entry_info(i, &addr, &size, &off);
+        if (off + size <= g_bytes && memcmp(now + off, before + off, size) != 0)
+            changed++;
+    }
+    if (changed >= DIAG_BURST_MIN && changed * 4 >= (unsigned int)n) {
+        g_burst_on = 1;
+        g_burst_seq = seq;
+        g_burst_changed = changed;
+        g_burst_of = (unsigned int)n;
+    }
 }
 
 void diag_record(unsigned int seq, unsigned int bytes)
@@ -77,12 +138,18 @@ void diag_record(unsigned int seq, unsigned int bytes)
         diag_reset();
     }
 
+    if (g_used > 0)
+        note_burst(seq, watchlist_values(), g_data + (size_t)((g_head + g_cap - 1) % g_cap) * g_bytes);
+
     g_frames[g_head].seq = seq;
     g_frames[g_head].at = time(NULL);
     memcpy(g_data + (size_t)g_head * g_bytes, watchlist_values(), g_bytes);
     g_head = (g_head + 1) % g_cap;
     if (g_used < g_cap)
         g_used++;
+
+    if (g_auto_wait > 0 && --g_auto_wait == 0)
+        auto_write();
 }
 
 /* Frame k of the recording, 0 the oldest. */
@@ -530,19 +597,37 @@ void diag_report_unlock(rc_client_t *client, uint32_t id)
     log_info("test mode: \"%s\" written to %s", a->public_.title, g_session);
 }
 
-int diag_save(rc_client_t *client, char *path, size_t size)
+/* Writes the achievements unlocked during the recording, with the
+   snapshot each one triggered on. */
+static void print_noted(FILE *f, rc_client_t *client)
+{
+    unsigned int i;
+
+    for (i = 0; i < g_noted_count; i++) {
+        const rc_client_achievement_info_t *a = find_achievement(client, g_noted[i].id);
+
+        if (a == NULL || a->trigger == NULL)
+            continue;
+        fprintf(f, "unlocked on snapshot #%u\n", g_noted[i].seq);
+        print_achievement(f, a);
+        fputc('\n', f);
+    }
+}
+
+static int save_report(rc_client_t *client, char *path, size_t size, const char *kind, const char *why)
 {
     const rc_client_subset_info_t *subset;
     FILE *f;
 
     if (client == NULL || client->game == NULL || diag_dir()[0] == '\0')
         return -1;
-    report_path(path, size, "report");
+    report_path(path, size, kind);
     f = fopen(path, "w");
     if (f == NULL)
         return -1;
 
-    print_head(f, client, "saved from the page");
+    print_head(f, client, why);
+    print_noted(f, client);
     for (subset = client->game->subsets; subset != NULL; subset = subset->next) {
         const rc_client_achievement_info_t *a = subset->achievements;
         const rc_client_achievement_info_t *a_end = a + subset->public_.num_achievements;
@@ -559,8 +644,70 @@ int diag_save(rc_client_t *client, char *path, size_t size)
     fprintf(f, "history of every watched address\n");
     print_history(f);
     fclose(f);
+    return 0;
+}
+
+int diag_save(rc_client_t *client, char *path, size_t size)
+{
+    if (save_report(client, path, size, "report", "saved from the page") != 0)
+        return -1;
     log_info("the last minute saved to %s", path);
     return 0;
+}
+
+static void auto_write(void)
+{
+    char path[640], reasons[240], why[300];
+
+    if (g_auto_written >= DIAG_AUTO_MAX)
+        return;
+    snprintf(reasons, sizeof(reasons), "%s", g_auto_why);
+    g_auto_why[0] = '\0';
+    snprintf(why, sizeof(why), "saved by the client: %s", reasons);
+    if (save_report(g_auto_client, path, sizeof(path), "auto", why) != 0)
+        return;
+    g_auto_written++;
+    log_info("suspicious unlock (%s); the last minute saved to %s", reasons, path);
+}
+
+static void auto_reason(const char *text)
+{
+    size_t n = strlen(g_auto_why);
+
+    if (strstr(g_auto_why, text) == NULL && n + strlen(text) + 2 < sizeof(g_auto_why))
+        snprintf(g_auto_why + n, sizeof(g_auto_why) - n, "%s%s", n > 0 ? "; " : "", text);
+}
+
+void diag_note_unlock(rc_client_t *client, uint32_t id)
+{
+    unsigned int seq = g_used > 0 ? g_frames[frame_slot(g_used - 1)].seq : 0;
+    char text[96];
+
+    if (g_used == 0)
+        return;
+
+    if (g_noted_count > 0 && g_noted[g_noted_count - 1].seq == seq)
+        auto_reason("several unlocks on one snapshot");
+    if (g_burst_on && seq - g_burst_seq <= DIAG_BURST_WINDOW) {
+        snprintf(text, sizeof(text), "%u of %u addresses changed on snapshot #%u", g_burst_changed, g_burst_of,
+                 g_burst_seq);
+        auto_reason(text);
+    }
+    if (time(NULL) - g_started <= DIAG_START_WINDOW)
+        auto_reason("within a minute of the game's start");
+
+    if (g_noted_count == DIAG_NOTED) {
+        memmove(g_noted, g_noted + 1, (DIAG_NOTED - 1) * sizeof(g_noted[0]));
+        g_noted_count--;
+    }
+    g_noted[g_noted_count].id = id;
+    g_noted[g_noted_count].seq = seq;
+    g_noted_count++;
+
+    if (g_auto_why[0] != '\0' && g_auto_written < DIAG_AUTO_MAX) {
+        g_auto_client = client;
+        g_auto_wait = DIAG_AUTO_DELAY;
+    }
 }
 
 /* ---- Test mode ---------------------------------------------------------- */

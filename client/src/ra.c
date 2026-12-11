@@ -7,6 +7,7 @@
 
 #include "console.h"
 #include "diag.h"
+#include "hardcore.h"
 #include "discord.h"
 #include "rc_client_internal.h"
 #include "http.h"
@@ -18,25 +19,153 @@
 #include "watchlist.h"
 
 static char g_user_agent[96];
+/* The same line for the log, the agent's name left out. */
+static char g_user_agent_shown[96];
 
 /* ---- Server transport ---------------------------------------------- */
+
+static int g_dry_run = 0;
+
+void ra_set_dry_run(int on)
+{
+    g_dry_run = on;
+}
+
+/* Copies a post body with the token and the password starred out. */
+static void masked_post(const char *post, char *out, size_t size)
+{
+    size_t n = 0;
+
+    while (post != NULL && *post != '\0' && n + 5 < size) {
+        const char *amp = strchr(post, '&');
+        size_t len = amp != NULL ? (size_t)(amp - post) : strlen(post);
+
+        if (strncmp(post, "t=", 2) == 0 || strncmp(post, "p=", 2) == 0) {
+            n += (size_t)snprintf(out + n, size - n, "%.2s***", post);
+        } else {
+            if (len > size - n - 2)
+                len = size - n - 2;
+            memcpy(out + n, post, len);
+            n += len;
+        }
+        if (amp == NULL)
+            break;
+        out[n++] = '&';
+        post = amp + 1;
+    }
+    out[n] = '\0';
+}
+
+/* The number after "<name>=" in a post body, 0 when it is not there. */
+static unsigned post_number(const char *post, const char *name)
+{
+    size_t len = strlen(name);
+
+    while (post != NULL && *post != '\0') {
+        if (strncmp(post, name, len) == 0 && post[len] == '=')
+            return (unsigned)strtoul(post + len + 1, NULL, 10);
+        post = strchr(post, '&');
+        if (post != NULL)
+            post++;
+    }
+    return 0;
+}
+
+/* A dry run answers an unlock or a leaderboard entry here instead of
+   sending it. Returns 1 when the request was answered. */
+static int dry_answer(const rc_api_request_t *request, const char *shown, rc_client_server_callback_t callback,
+                      void *callback_data)
+{
+    rc_api_server_response_t resp;
+    char body[400];
+    const char *post = request->post_data != NULL ? request->post_data : "";
+
+    if (strncmp(post, "r=awardachievement", 18) == 0) {
+        snprintf(body, sizeof(body),
+                 "{\"Success\":true,\"Score\":0,\"SoftcoreScore\":0,\"AchievementID\":%u,\"AchievementsRemaining\":0}",
+                 post_number(post, "a"));
+    } else if (strncmp(post, "r=submitlbentry", 15) == 0) {
+        snprintf(body, sizeof(body),
+                 "{\"Success\":true,\"Response\":{\"Score\":%u,\"BestScore\":%u,"
+                 "\"RankInfo\":{\"Rank\":1,\"NumEntries\":\"1\"},\"TopEntries\":[]}}",
+                 post_number(post, "s"), post_number(post, "s"));
+    } else {
+        return 0;
+    }
+
+    log_info("dry run, not sent: %s", shown);
+    log_info("dry run, User-Agent: %s", g_user_agent_shown);
+    memset(&resp, 0, sizeof(resp));
+    resp.body = body;
+    resp.body_length = strlen(body);
+    resp.http_status_code = 200;
+    callback(&resp, callback_data);
+    return 1;
+}
+
+/* The last answer of the RA server with a game's set, as received. */
+static char *g_set_raw = NULL;
+static size_t g_set_raw_len = 0;
+
+const char *ra_set_raw(size_t *length)
+{
+    *length = g_set_raw_len;
+    return g_set_raw;
+}
+
+void ra_set_forget(void)
+{
+    free(g_set_raw);
+    g_set_raw = NULL;
+    g_set_raw_len = 0;
+}
+
+/* Returns 1 when the request names this API call. */
+static int request_is(const rc_api_request_t *request, const char *call)
+{
+    const char *p = request->post_data != NULL ? request->post_data : "";
+    size_t n = strlen(call);
+
+    for (; (p = strstr(p, "r=")) != NULL; p += 2) {
+        if ((p == request->post_data || p[-1] == '&') && strncmp(p + 2, call, n) == 0 &&
+            (p[2 + n] == '&' || p[2 + n] == '\0'))
+            return 1;
+    }
+    return 0;
+}
+
+/* Keeps a copy of the answer to a request for a game's set. */
+static void keep_set(const rc_api_request_t *request, const struct http_response *r)
+{
+    if (r->status != 200 || r->length == 0)
+        return;
+    if (!request_is(request, "achievementsets") && !request_is(request, "patch"))
+        return;
+    ra_set_forget();
+    g_set_raw = (char *)malloc(r->length);
+    if (g_set_raw == NULL)
+        return;
+    memcpy(g_set_raw, r->body, r->length);
+    g_set_raw_len = r->length;
+}
 
 static void server_call(const rc_api_request_t *request, rc_client_server_callback_t callback,
                         void *callback_data, rc_client_t *client)
 {
     struct http_response r;
     rc_api_server_response_t resp;
+    char shown[700] = "";
 
     (void)client;
     memset(&resp, 0, sizeof(resp));
 
+    if (log_trace_enabled() || g_dry_run)
+        masked_post(request->post_data, shown, sizeof(shown));
+    if (g_dry_run && dry_answer(request, shown, callback, callback_data))
+        return;
     if (log_trace_enabled()) {
-        /* The post body carries the token; only the request type is shown. */
-        const char *amp = request->post_data ? strchr(request->post_data, '&') : NULL;
-
-        log_trace("-> %s %.*s", request->url,
-                  amp ? (int)(amp - request->post_data) : 0,
-                  request->post_data ? request->post_data : "");
+        log_trace("-> %s %s", request->url, shown);
+        log_trace("   User-Agent: %s", g_user_agent_shown);
     }
 
     if (http_request(request->url, request->post_data, request->content_type, g_user_agent, &r) != 0) {
@@ -54,6 +183,7 @@ static void server_call(const rc_api_request_t *request, rc_client_server_callba
     if (log_trace_enabled() && r.length > 0 && r.length < 400 && strstr(r.body, "\"Token\"") == NULL)
         log_trace("   %s", r.body);
 
+    keep_set(request, &r);
     resp.body = r.body;
     resp.body_length = r.length;
     resp.http_status_code = r.status;
@@ -91,6 +221,7 @@ static void on_event(const rc_client_event_t *event, rc_client_t *client)
             log_info("    %s", event->achievement->description);
             log_info("");
             diag_report_unlock(client, event->achievement->id);
+            diag_note_unlock(client, event->achievement->id);
             if (rc_client_achievement_get_image_url(event->achievement, RC_CLIENT_ACHIEVEMENT_STATE_UNLOCKED,
                                                     g_unlock_badge, sizeof(g_unlock_badge)) != RC_OK)
                 g_unlock_badge[0] = '\0';
@@ -122,6 +253,9 @@ static void on_event(const rc_client_event_t *event, rc_client_t *client)
             log_warn("connection to the server lost, unlocks are queued and retried");
             sound_play(SOUND_DISCONNECT);
             break;
+        case RC_CLIENT_EVENT_RESET:
+            log_info("hardcore is on: achievements start over");
+            break;
         case RC_CLIENT_EVENT_RECONNECTED:
             log_info("connection restored, queued unlocks sent");
             break;
@@ -130,28 +264,71 @@ static void on_event(const rc_client_event_t *event, rc_client_t *client)
     }
 }
 
+/* "xerabora/2.5.0 (Windows) <name>": the name RetroAchievements
+   identifies the client by, the system, and the build key's name when
+   the console's proof holds. */
+static void set_user_agent(void)
+{
+    const char *word = hardcore_agent_word();
+
+    snprintf(g_user_agent, sizeof(g_user_agent), "%s/%s (%s) %s", XERABORA_NAME, XERABORA_VERSION, XERABORA_OS, word);
+    snprintf(g_user_agent_shown, sizeof(g_user_agent_shown), "%s/%s (%s) %s", XERABORA_NAME, XERABORA_VERSION,
+             XERABORA_OS, strcmp(word, "unofficial") == 0 ? word : "***");
+}
+
+static int g_hardcore_now = 0;
+static int g_said_held = 0;
+
+int ra_hardcore_now(void)
+{
+    return g_hardcore_now;
+}
+
+int ra_apply_mode(rc_client_t *client)
+{
+    int want = hardcore_active();
+
+    set_user_agent();
+    if (!hardcore_console_seen())
+        g_said_held = 0;
+    if ((rc_client_get_hardcore_enabled(client) != 0) == want) {
+        /* Once per game: why the switch is on and the mode is not. */
+        if (!want && hardcore_wanted() && hardcore_console_seen() && !g_said_held) {
+            g_said_held = 1;
+            log_info("hardcore off (%s)", hardcore_why());
+        }
+        return 0;
+    }
+    rc_client_set_hardcore_enabled(client, want);
+    g_hardcore_now = want;
+    g_said_held = !want;
+    if (want) {
+        /* A loaded game is reset for the new mode. */
+        if (rc_client_get_game_info(client) != NULL)
+            rc_client_reset(client);
+        log_info("hardcore on");
+    } else {
+        log_info("hardcore off (%s)", hardcore_why());
+    }
+    return want;
+}
+
 /* ---- Client ---------------------------------------------------------- */
 
 rc_client_t *ra_create(void)
 {
     rc_client_t *client = rc_client_create(watchlist_read_memory, server_call);
-    char clause[64];
 
     if (client == NULL)
         return NULL;
 
-    /* "xerabora/1.0.0 rcheevos/12.4": RetroAchievements identifies the
-       client by this string and flags unknown ones. */
-    clause[0] = '\0';
-    rc_client_get_user_agent_clause(client, clause, sizeof(clause));
-    snprintf(g_user_agent, sizeof(g_user_agent), "%s/%s %s", XERABORA_NAME, XERABORA_VERSION, clause);
+    set_user_agent();
 
     /* Memory arrives in snapshots; rcheevos may read only inside
        do_frame, when a complete snapshot is in place. */
     rc_client_set_allow_background_memory_reads(client, 0);
 
-    /* Softcore. The console side can write to game memory (cheat
-       engine), so claiming hardcore would be dishonest. */
+    /* Softcore until the console's proof arrives: ra_apply_mode. */
     rc_client_set_hardcore_enabled(client, 0);
     /* Softcore normally deactivates leaderboards. Keep them running for
        the live trackers; rc_client still refuses to submit entries in

@@ -168,8 +168,10 @@ int config_load_notice(void) { return load_flag("notice", 1); }
 int config_save_notice(int on) { return save_flag("notice", on); }
 int config_load_discord(void) { return load_flag("discord", 1); }
 int config_save_discord(int on) { return save_flag("discord", on); }
-int config_load_follow(void) { return load_flag("follow", 1); }
+int config_load_follow(void) { return load_flag("follow", 0); }
 int config_save_follow(int on) { return save_flag("follow", on); }
+int config_load_hardcore(void) { return load_flag("hardcore", 0); }
+int config_save_hardcore(int on) { return save_flag("hardcore", on); }
 
 int config_games_path(char *out, size_t size)
 {

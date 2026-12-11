@@ -8,8 +8,13 @@ on:
 
 # The Discord application id for the client's rich presence. A fork
 # without the secret builds a client with no presence.
+#
+# The build key marks a release client and a release console as a
+# pair. A fork without the secret builds both without hardcore.
 env:
   DISCORD_APP_ID: ${{ secrets.DISCORD_APP_ID }}
+  XERABORA_BUILD_KEY: ${{ secrets.XERABORA_BUILD_KEY }}
+  RA_BUILD_KEY: ${{ secrets.XERABORA_BUILD_KEY }}
 
 jobs:
   opl:

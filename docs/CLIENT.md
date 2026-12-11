@@ -14,7 +14,7 @@ stream or the network gamepad. Setup is in the
   You need the login to earn achievements and the key to see your
   library, leaderboards and profile.
 - Keep one page open while you play. The client closes about 15 seconds
-  after you close its last page. The red **QUIT** in the footer closes
+  after you close its last page. The red **QUIT** in the header closes
   it at once.
 - Run one copy at a time. A second start opens the page of the first.
 
@@ -32,7 +32,7 @@ stream or the network gamepad. Setup is in the
 | **GAME** | One game's achievements in full: points, rarity, the date you earned each one, other players' comments. |
 | **BOARDS** | A game's leaderboards with the top entry and your own. |
 | **PAD** | The network gamepad, see below. |
-| **SETTINGS** | Your account, the Web API key, the look, the switch that opens the page to your Wi-Fi, and **UNLOCK ON THE TV**: turn it off if the gold flash breaks the picture in a game. |
+| **SETTINGS** | Your account, the Web API key, the look, and the switches: **OTHER DEVICES** opens the page to your Wi-Fi, **UNLOCK ON THE TV** shows unlocks on the TV. Turn that one off if the gold flash breaks the picture in a game. |
 
 On LIVE and GAME you can filter the achievements (locked, unlocked,
 missable, progression) and sort them (the author's order, the usual
@@ -49,11 +49,11 @@ Spanish and Russian. Each browser remembers its own choice.
 
 ## Without a console
 
-With no console playing, LIVE follows your RetroAchievements account.
-Start a game on any emulator with RetroAchievements turned on, and
-within half a minute you see that game, your new achievements and what
-to go for next. Progress inside an achievement and live leaderboards
-need the PS2. **FOLLOW MY PLAY** at the top of LIVE turns this off.
+Flip the switch at the top of LIVE from **CONSOLE** to **EMULATOR**,
+and LIVE follows your RetroAchievements account. Start a game on any
+emulator with RetroAchievements turned on, and within half a minute you
+see that game, your new achievements and what to go for next. Progress
+inside an achievement and live leaderboards need the PS2.
 
 <p align="center">
   <img src="screenshots/follow.png" alt="LIVE, following: the game your account is in on an emulator" width="720">
@@ -61,7 +61,7 @@ need the PS2. **FOLLOW MY PLAY** at the top of LIVE turns this off.
 
 ## On a phone or a second screen
 
-Press **OPEN TO THE NETWORK** on SETTINGS. You get an address such as
+Turn on **OTHER DEVICES** on SETTINGS. You get an address such as
 `http://192.168.1.5:18280/`. Open it on any phone, tablet or computer
 on the same Wi-Fi. Up to four pages can watch at once.
 

@@ -31,8 +31,6 @@
   "a read-only key that fills the library, leaderboards and profile": "uma chave somente de leitura que preenche a biblioteca, os placares e o perfil",
   "SAVE KEY": "SALVAR CHAVE",
   "OTHER DEVICES": "OUTROS DISPOSITIVOS",
-  "the page is reachable from this PC only": "a página só é acessível deste PC",
-  "OPEN TO THE NETWORK": "ABRIR PARA A REDE",
   "PS2 · OPL+RA · game menu": "PS2 · OPL+RA · menu do jogo",
   "10 847 points": "10 847 pontos",
   "CONSOLE": "CONSOLE",
@@ -123,5 +121,6 @@
   "No. xeRAbora only reads the game. It writes nothing into the game or the image.": "Não. O xeRAbora só lê o jogo. Não escreve nada no jogo nem na imagem.",
   "The achievements are softcore and count on your profile like those from a supported emulator. We announced the project on the RetroAchievements forum. Hardcore is not supported.": "As conquistas são softcore e contam no seu perfil como as de um emulador compatível. Anunciamos o projeto no fórum do RetroAchievements. O modo hardcore não está disponível.",
   "Any PS2 or PS1 game with an achievement set. Check the game from its menu before you play: you see how many achievements it has and how many cannot be earned on a real console yet.": "Qualquer jogo de PS2 ou PS1 com um set de conquistas. Verifique o jogo pelo menu dele antes de jogar: você vê quantas conquistas ele tem e quantas ainda não dá para ganhar em um console de verdade.",
-  "Yes, two ways. Install the Android app and you need no PC: the phone earns the achievements and shows each one as a notification. Or keep the client on the PC, press OPEN TO THE NETWORK on SETTINGS and open the page in the phone's browser.": "Sim, de dois jeitos. Instale o app Android e você não precisa de PC: o celular ganha as conquistas e mostra cada uma como notificação. Ou deixe o cliente no PC, aperte OPEN TO THE NETWORK em SETTINGS e abra a página no navegador do celular."
+  "Yes, two ways. Install the Android app and you need no PC: the phone earns the achievements and shows each one as a notification. Or keep the client on the PC, turn on OTHER DEVICES on SETTINGS and open the page in the phone's browser.": "Sim, de dois jeitos. Instale o app Android e você não precisa de PC: o celular ganha as conquistas e mostra cada uma como notificação. Ou deixe o cliente no PC, ligue OTHER DEVICES em SETTINGS e abra a página no navegador do celular.",
+  "Opens this page to devices on your network.": "Abre a página para os aparelhos da sua rede."
 }

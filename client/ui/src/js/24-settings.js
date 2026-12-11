@@ -6,12 +6,24 @@ const settingsKey = computed(() => {
   const s = S.state.value;
   if (!s) return '';
   const li = s.login || {}, lan = s.lan || {}, notice = s.notice || {};
-  const dc = s.discord || {}, diag = s.diag || {};
-  return [li.ok, li.user, li.webapi, lan.on, lan.url, notice.on, dc.available, dc.on, diag.test, diag.dir].join('|');
+  const dc = s.discord || {}, diag = s.diag || {}, hc = s.hardcore || {};
+  return [li.ok, li.user, li.webapi, lan.on, lan.url, notice.on, dc.available, dc.on, diag.test, diag.dir,
+          hc.available, hc.on, hc.active, hc.why].join('|');
 });
 
 function Msg({ text, good }) {
-  return html`<div class=${'msg ' + (good ? 'ok' : 'warn')}>${text}</div>`;
+  return text ? html`<div class=${'msg ' + (good ? 'ok' : 'warn')}>${text}</div>` : null;
+}
+
+/* One setting: a title, a toggle when it has one, the body under them. */
+function Pane({ title, on, busy, onToggle, wide, children }) {
+  return html`<div class=${'pane' + (wide ? ' wide' : '') + (on ? ' on' : '') + (busy ? ' busy' : '')}>
+    <div class="head">
+      <span class="k">${title}</span>
+      ${onToggle && html`<span class="tog" role="switch" aria-checked=${!!on} onClick=${onToggle} />`}
+    </div>
+    ${children}
+  </div>`;
 }
 
 function AccountBlock({ li }) {
@@ -34,10 +46,9 @@ function AccountBlock({ li }) {
     try { await refreshState(); } catch (err) { /* the poll catches up */ }
   };
 
-  return html`<div class="block">
-    <${Eyebrow}>${t('RETROACHIEVEMENTS ACCOUNT')}<//>
+  return html`<${Pane} title=${t('RETROACHIEVEMENTS ACCOUNT')}>
     ${li.ok
-      ? html`<div>${tv('signed in as {user}', { user: html`<span class="ok">${li.user}</span>` })}</div>
+      ? html`<div class="who">${li.user}</div>
           <div class="note">${t('unlocks from the console are credited to this account')}</div>
           <${Btn} onClick=${signOut}>${t('SIGN OUT')}<//>`
       : html`<div class="note">${t('the account your unlocks are credited to; only a login token is stored')}</div>
@@ -47,7 +58,7 @@ function AccountBlock({ li }) {
             <${Btn} type="submit" primary disabled=${busy}>${t('SIGN IN')}<//>
           </form>`}
     <${Msg} text=${msg[0]} good=${msg[1]} />
-  </div>`;
+  <//>`;
 }
 
 function KeyBlock({ li }) {
@@ -71,8 +82,7 @@ function KeyBlock({ li }) {
     setBusy(false);
   };
 
-  return html`<div class="block">
-    <${Eyebrow}>${t('WEB API KEY')}<//>
+  return html`<${Pane} title=${t('WEB API KEY')}>
     <div class="note">${tv('a read-only key that fills the library, leaderboards and profile. Get it at {link}, section "Keys", and paste it here.',
       { link: html`<a href="https://retroachievements.org/settings" target="_blank" rel="noopener">retroachievements.org/settings</a>` })}</div>
     <form onSubmit=${save}>
@@ -81,7 +91,7 @@ function KeyBlock({ li }) {
       <${Btn} type="submit" primary disabled=${busy}>${t('SAVE KEY')}<//>
     </form>
     <${Msg} text=${msg[0]} good=${msg[1]} />
-  </div>`;
+  <//>`;
 }
 
 function LanBlock({ lan }) {
@@ -101,18 +111,12 @@ function LanBlock({ lan }) {
     setBusy(false);
   };
 
-  return html`<div class="block">
-    <${Eyebrow}>${t('OTHER DEVICES')}<//>
-    ${lan.on
-      ? html`<div>${t('open to the network')}${lan.url
-            ? html`: <a class="ok" href=${lan.url}>${lan.url}</a>`
-            : ' ' + t('(no network address found yet)')}</div>
-          <div class="note">${t('type that address into a phone or tablet on the same Wi-Fi and add the page to the home screen. Other devices watch; settings and QUIT stay here. On Windows, allow xerabora through the firewall when it asks.')}</div>
-          <${Btn} onClick=${flip} disabled=${busy}>${t('CLOSE TO THIS PC')}<//>`
-      : html`<div class="note">${t('the page is reachable from this PC only. Open it to the network and any phone, tablet or second PC on the same Wi-Fi can watch this tracker.')}</div>
-          <${Btn} onClick=${flip} primary disabled=${busy}>${t('OPEN TO THE NETWORK')}<//>`}
+  return html`<${Pane} title=${t('OTHER DEVICES')} on=${!!lan.on} busy=${busy} onToggle=${flip}>
+    <div class="note">${t('Opens this page to devices on your network.')}</div>
+    ${lan.on && html`<div class="who">${lan.url
+      ? html`<a href=${lan.url}>${lan.url}</a>` : t('(no network address found yet)')}</div>`}
     <${Msg} text=${msg[0]} good=${msg[1]} />
-  </div>`;
+  <//>`;
 }
 
 function NoticeBlock({ notice }) {
@@ -129,16 +133,31 @@ function NoticeBlock({ notice }) {
     setBusy(false);
   };
 
-  return html`<div class="block">
-    <${Eyebrow}>${t('UNLOCK ON THE TV')}<//>
-    ${notice.on
-      ? html`<div>${t('an unlock shows on the TV: the badge and the title over the game.')}</div>
-          <div class="note">${t('some games break their picture under it. Turn it off for those; unlocks still show here.')}</div>
-          <${Btn} onClick=${flip} disabled=${busy}>${t('KEEP IT OFF THE TV')}<//>`
-      : html`<div class="note">${t('unlocks show on this page only; the TV stays untouched.')}</div>
-          <${Btn} onClick=${flip} primary disabled=${busy}>${t('SHOW ON THE TV')}<//>`}
+  return html`<${Pane} title=${t('UNLOCK ON THE TV')} on=${!!notice.on} busy=${busy} onToggle=${flip}>
+    <div class="note">${t('Shows unlocks on the TV.')}</div>
     <${Msg} text=${msg[0]} good=${msg[1]} />
-  </div>`;
+  <//>`;
+}
+
+function HardcoreBlock({ hc }) {
+  const [msg, setMsg] = useState(['', true]);
+  const [busy, setBusy] = useState(false);
+
+  const flip = async () => {
+    setBusy(true); setMsg(['', true]);
+    try {
+      const r = await postForm('/hardcore', { on: hc.on ? '0' : '1' });
+      if (!r.ok) { setMsg([r.error || t('failed'), false]); setBusy(false); return; }
+      await refreshState();
+    } catch (err) { setMsg([t('could not reach the client'), false]); }
+    setBusy(false);
+  };
+
+  return html`<${Pane} title="HARDCORE" on=${!!hc.on} busy=${busy} onToggle=${flip}>
+    <div class="note">${t('Turns hardcore mode on and off.')}</div>
+    ${hc.on && hc.why === 'mods' && html`<div class="msg warn">${t('Off for this game: it runs with patches. Check the game again.')}</div>`}
+    <${Msg} text=${msg[0]} good=${msg[1]} />
+  <//>`;
 }
 
 function DiscordBlock({ discord }) {
@@ -155,15 +174,10 @@ function DiscordBlock({ discord }) {
     setBusy(false);
   };
 
-  return html`<div class="block">
-    <${Eyebrow}>DISCORD<//>
-    ${discord.on
-      ? html`<div>${t('your Discord profile shows the game, what you are doing in it and the last unlock.')}</div>
-          <${Btn} onClick=${flip} disabled=${busy}>${t('HIDE FROM DISCORD')}<//>`
-      : html`<div class="note">${t('Discord shows nothing about your play.')}</div>
-          <${Btn} onClick=${flip} primary disabled=${busy}>${t('SHOW ON DISCORD')}<//>`}
+  return html`<${Pane} title="DISCORD" on=${!!discord.on} busy=${busy} onToggle=${flip}>
+    <div class="note">${t('Shows your game in Discord.')}</div>
     <${Msg} text=${msg[0]} good=${msg[1]} />
-  </div>`;
+  <//>`;
 }
 
 /* Test mode and the report of the last minute, for looking into an
@@ -193,18 +207,13 @@ function DiagBlock({ diag }) {
     setBusy(false);
   };
 
-  return html`<div class="block">
-    <${Eyebrow}>${t('DIAGNOSTICS')}<//>
-    ${diag.test
-      ? html`<div>${t('test mode is on: every achievement can trigger again, and nothing is sent to RetroAchievements. Each one that triggers is written to a file with its conditions and the memory it read.')}</div>
-          <${Btn} onClick=${flip} disabled=${busy}>${t('BACK TO NORMAL PLAY')}<//>`
-      : html`<div class="note">${t('test mode checks achievements without touching your account: every achievement can trigger again, nothing is sent to RetroAchievements, and each trigger is written to a file.')}</div>
-          <${Btn} onClick=${flip} primary disabled=${busy}>${t('START TEST MODE')}<//>`}
-    <div class="note">${t('an achievement did not unlock, or unlocked by itself? Save the last minute right after it happens and attach the file to your report.')}</div>
+  return html`<${Pane} title=${t('TEST MODE')} on=${!!diag.test} busy=${busy} onToggle=${flip}>
+    <div class="note">${t('Writes unlocks to a file, not to RetroAchievements.')}</div>
     <${Btn} onClick=${save} disabled=${busy}>${t('SAVE THE LAST MINUTE')}<//>
+    <div class="note">${t('an achievement did not unlock, or unlocked by itself? Save the last minute right after it happens and attach the file to your report.')}</div>
     ${diag.dir && html`<div class="note">${t('files go to {dir}', { dir: diag.dir })}</div>`}
     <${Msg} text=${msg[0]} good=${msg[1]} />
-  </div>`;
+  <//>`;
 }
 
 
@@ -230,9 +239,8 @@ function AboutBlock() {
   const rel = latestRelease.value;
   const newer = rel && v && rel.tag_name !== 'v' + v;
 
-  return html`<div class="block">
-    <${Eyebrow}>${t('ABOUT')}<//>
-    <div>xeRAbora <span class="ok">${v ? 'v' + v : ''}</span></div>
+  return html`<${Pane} title=${t('ABOUT')} wide>
+    <div class="who">xeRAbora ${v ? 'v' + v : ''}</div>
     ${rel && html`<div class="note">${newer
       ? tv('{tag} is out: {link}', { tag: rel.tag_name, link: html`<a class="ok" href=${rel.html_url} target="_blank" rel="noopener">${t('download')}</a>` })
       : t('this is the latest release')}</div>`}
@@ -245,18 +253,17 @@ function AboutBlock() {
       <a href="https://hacan359.github.io/xerabora/" target="_blank" rel="noopener">${t('PROJECT PAGE')}</a>
     </div>
     <div class="note">${t('Built on Open PS2 Loader, rcheevos and ps2sdk. The Android app by MrRexD. The PC client is MIT; the OPL fork keeps OPL\'s AFL 3.0.')}</div>
-  </div>`;
+  <//>`;
 }
 
 /* The look of the page, per browser like the language. */
 function ThemeBlock() {
-  return html`<div class="block">
-    <${Eyebrow}>${t('THEME')}<//>
+  return html`<${Pane} title=${t('THEME')}>
     <div class="subsets">
       ${THEMES.map(([k, label]) => html`<${Chip} key=${k} on=${S.theme.value === k} onClick=${() => setPref('theme', k)}>${t(label)}<//>`)}
     </div>
     <div class="note">${t('kept in this browser, like the language')}</div>
-  </div>`;
+  <//>`;
 }
 
 function SettingsTab() {
@@ -266,15 +273,17 @@ function SettingsTab() {
   const lan = (s && s.lan) || { on: false, url: '' };
   const notice = (s && s.notice) || { on: true };
   const discord = (s && s.discord) || { available: false, on: false };
+  const hc = (s && s.hardcore) || { available: false, on: false, active: false, why: '' };
   const diag = (s && s.diag) || { test: false, dir: '' };
 
   if (REMOTE) {
     return html`<div class="tab"><div class="set">
-      <${Eyebrow}>${t('OTHER DEVICES')}<//>
-      <div>${tv('this page is open from {host}', { host: html`<span class="ok">${location.host}</span>` })}</div>
-      <div class="note">${t('account, Web API key, the network switch and QUIT are changed on the PC that runs xerabora; from here you watch.')}</div>
-      ${li.ok && html`<div style=${{ marginTop: '14px' }}>${tv('signed in as {user}', { user: html`<span class="ok">${li.user}</span>` })}</div>`}
-      <div style=${{ marginTop: '26px' }}><${ThemeBlock} /></div>
+      <${Pane} title=${t('OTHER DEVICES')} wide>
+        <div>${tv('this page is open from {host}', { host: html`<span class="ok">${location.host}</span>` })}</div>
+        <div class="note">${t('account, Web API key, the network switch and QUIT are changed on the PC that runs xerabora; from here you watch.')}</div>
+        ${li.ok && html`<div class="note">${tv('signed in as {user}', { user: html`<span class="ok">${li.user}</span>` })}</div>`}
+      <//>
+      <${ThemeBlock} />
       <${AboutBlock} />
     </div></div>`;
   }
@@ -282,8 +291,9 @@ function SettingsTab() {
   return html`<div class="tab"><div class="set">
     <${AccountBlock} li=${li} />
     <${KeyBlock} li=${li} />
-    <${LanBlock} lan=${lan} />
+    ${hc.available && html`<${HardcoreBlock} hc=${hc} />`}
     <${NoticeBlock} notice=${notice} />
+    <${LanBlock} lan=${lan} />
     ${discord.available && html`<${DiscordBlock} discord=${discord} />`}
     <${DiagBlock} diag=${diag} />
     <${ThemeBlock} />
