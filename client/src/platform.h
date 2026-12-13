@@ -6,6 +6,7 @@
 #define XERABORA_PLATFORM_H
 
 #include <stddef.h>
+#include <stdio.h>
 
 #ifdef _WIN32
 #include <winsock2.h>
@@ -66,5 +67,29 @@ const char *platform_sock_error(void);
 typedef void (*platform_thread_fn)(void *arg);
 int platform_thread_start(platform_thread_fn fn, void *arg);
 void platform_thread_join(void);
+
+/* A thread that runs until the program exits, apart from the worker
+   above: the image server and the folder scan. Returns 0 when it
+   started. */
+int platform_thread_spawn(platform_thread_fn fn, void *arg);
+
+/* Files by UTF-8 path, so a folder with Cyrillic in its name opens on
+   Windows too. platform_stat returns 1 when the path exists. The list
+   calls fn once per entry name, without "." and "..". */
+FILE *platform_fopen(const char *path, const char *mode);
+/* Puts the file from in place of to in one step. Returns 1 when done. */
+int platform_replace(const char *from, const char *to);
+int platform_stat(const char *path, int *is_dir, unsigned long long *size, long long *mtime);
+typedef void (*platform_dir_fn)(const char *name, void *arg);
+int platform_list_dir(const char *path, platform_dir_fn fn, void *arg);
+
+/* A lock for state two threads share. */
+struct platform_lock
+{
+    void *impl;
+};
+void platform_lock_init(struct platform_lock *l);
+void platform_lock(struct platform_lock *l);
+void platform_unlock(struct platform_lock *l);
 
 #endif

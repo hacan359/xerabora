@@ -19,7 +19,8 @@ VERSION ?= $(shell git describe --tags --exact-match --match 'v*' 2>/dev/null | 
 
 CFLAGS  ?= -O2
 CFLAGS  += -Wall -Wextra -std=gnu99 \
-           -I$(RC)/include -I$(RC)/src -I$(RC)/src/rcheevos -I$(RC)/src/rapi -I$(PROTO)
+           -I$(RC)/include -I$(RC)/src -I$(RC)/src/rcheevos -I$(RC)/src/rapi -I$(RC)/src/rhash -I$(PROTO) \
+           -DRC_HASH_NO_ROM -DRC_HASH_NO_ZIP -DRC_HASH_NO_ENCRYPTED
 ifneq ($(VERSION),)
 CFLAGS  += -DXERABORA_VERSION=\"$(VERSION)\"
 endif
@@ -57,15 +58,18 @@ RC_SRC := \
 	$(RC)/src/rapi/rc_api_runtime.c \
 	$(RC)/src/rapi/rc_api_user.c \
 	$(RC)/src/rhash/md5.c \
+	$(RC)/src/rhash/hash.c \
+	$(RC)/src/rhash/hash_disc.c \
+	$(RC)/src/rhash/cdreader.c \
 	$(RC)/src/rc_client.c \
 	$(RC)/src/rc_compat.c \
 	$(RC)/src/rc_util.c \
 	$(RC)/src/rc_version.c
 
-SRC := src/main.c src/badge_data.c src/config.c src/console.c src/diag.c src/discord.c src/follow.c src/hardcore.c \
+SRC := src/main.c src/badge_data.c src/config.c src/console.c src/diag.c src/discord.c src/follow.c src/games.c src/hardcore.c \
        src/log.c \
        src/patch_data.c src/patches.c src/platform.c src/ra.c src/raweb.c src/snapshot.c src/sound.c \
-       src/sounds_data.c src/ui_page.c src/watchlist.c src/webui.c
+       src/sounds_data.c src/udpfs.c src/ui_page.c src/watchlist.c src/webui.c
 
 all: xerabora
 

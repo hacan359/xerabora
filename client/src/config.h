@@ -25,6 +25,10 @@ void config_forget_credentials(void);
 int config_load_apikey(char *key, size_t size);
 int config_save_apikey(const char *key);
 
+/* The folder of disc images served to the console; 0 when none is set. */
+int config_load_gamedir(char *dir, size_t size);
+int config_save_gamedir(const char *dir);
+
 /* Whether the interface page is open to other devices on the network.
    Off by default: the page carries the settings and the off switch. */
 int config_load_lan(void);

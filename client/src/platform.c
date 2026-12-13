@@ -329,3 +329,238 @@ void platform_thread_join(void)
     g_thread_up = 0;
 }
 #endif
+
+/* ---- Long-lived threads and locks -------------------------------------- */
+
+struct spawn_job
+{
+    platform_thread_fn fn;
+    void *arg;
+};
+
+#ifdef _WIN32
+static unsigned __stdcall spawn_main(void *p)
+{
+    struct spawn_job j = *(struct spawn_job *)p;
+
+    free(p);
+    j.fn(j.arg);
+    return 0;
+}
+
+int platform_thread_spawn(platform_thread_fn fn, void *arg)
+{
+    struct spawn_job *j = malloc(sizeof(*j));
+    HANDLE h;
+
+    if (j == NULL)
+        return -1;
+    j->fn = fn;
+    j->arg = arg;
+    h = (HANDLE)_beginthreadex(NULL, 0, spawn_main, j, 0, NULL);
+    if (h == NULL) {
+        free(j);
+        return -1;
+    }
+    CloseHandle(h);
+    return 0;
+}
+
+void platform_lock_init(struct platform_lock *l)
+{
+    CRITICAL_SECTION *cs = malloc(sizeof(*cs));
+
+    if (cs != NULL)
+        InitializeCriticalSection(cs);
+    l->impl = cs;
+}
+
+void platform_lock(struct platform_lock *l)
+{
+    if (l->impl != NULL)
+        EnterCriticalSection((CRITICAL_SECTION *)l->impl);
+}
+
+void platform_unlock(struct platform_lock *l)
+{
+    if (l->impl != NULL)
+        LeaveCriticalSection((CRITICAL_SECTION *)l->impl);
+}
+#else
+static void *spawn_main(void *p)
+{
+    struct spawn_job j = *(struct spawn_job *)p;
+
+    free(p);
+    j.fn(j.arg);
+    return NULL;
+}
+
+int platform_thread_spawn(platform_thread_fn fn, void *arg)
+{
+    struct spawn_job *j = malloc(sizeof(*j));
+    pthread_t t;
+
+    if (j == NULL)
+        return -1;
+    j->fn = fn;
+    j->arg = arg;
+    if (pthread_create(&t, NULL, spawn_main, j) != 0) {
+        free(j);
+        return -1;
+    }
+    pthread_detach(t);
+    return 0;
+}
+
+void platform_lock_init(struct platform_lock *l)
+{
+    pthread_mutex_t *m = malloc(sizeof(*m));
+
+    if (m != NULL)
+        pthread_mutex_init(m, NULL);
+    l->impl = m;
+}
+
+void platform_lock(struct platform_lock *l)
+{
+    if (l->impl != NULL)
+        pthread_mutex_lock((pthread_mutex_t *)l->impl);
+}
+
+void platform_unlock(struct platform_lock *l)
+{
+    if (l->impl != NULL)
+        pthread_mutex_unlock((pthread_mutex_t *)l->impl);
+}
+#endif
+
+/* ---- Files by UTF-8 path ------------------------------------------------ */
+
+#ifdef _WIN32
+static wchar_t *wide(const char *s)
+{
+    int n = MultiByteToWideChar(CP_UTF8, 0, s, -1, NULL, 0);
+    wchar_t *w;
+
+    if (n <= 0)
+        return NULL;
+    w = malloc(sizeof(wchar_t) * (size_t)n);
+    if (w != NULL && MultiByteToWideChar(CP_UTF8, 0, s, -1, w, n) <= 0) {
+        free(w);
+        return NULL;
+    }
+    return w;
+}
+
+FILE *platform_fopen(const char *path, const char *mode)
+{
+    wchar_t *wp = wide(path), *wm = wide(mode);
+    FILE *f = wp != NULL && wm != NULL ? _wfopen(wp, wm) : NULL;
+
+    free(wp);
+    free(wm);
+    return f;
+}
+
+int platform_replace(const char *from, const char *to)
+{
+    return MoveFileExA(from, to, MOVEFILE_REPLACE_EXISTING) != 0;
+}
+
+/* Stats the open file, not the directory entry: a hard link's entry can
+   carry a stale size. */
+int platform_stat(const char *path, int *is_dir, unsigned long long *size, long long *mtime)
+{
+    wchar_t *wp = wide(path);
+    BY_HANDLE_FILE_INFORMATION fi;
+    HANDLE h;
+    int ok;
+
+    if (wp == NULL)
+        return 0;
+    h = CreateFileW(wp, 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
+                    FILE_FLAG_BACKUP_SEMANTICS, NULL);
+    free(wp);
+    if (h == INVALID_HANDLE_VALUE)
+        return 0;
+    ok = GetFileInformationByHandle(h, &fi) != 0;
+    CloseHandle(h);
+    if (!ok)
+        return 0;
+    if (is_dir != NULL)
+        *is_dir = (fi.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+    if (size != NULL)
+        *size = ((unsigned long long)fi.nFileSizeHigh << 32) | fi.nFileSizeLow;
+    if (mtime != NULL)
+        *mtime = (long long)((((unsigned long long)fi.ftLastWriteTime.dwHighDateTime << 32) |
+                              fi.ftLastWriteTime.dwLowDateTime) / 10000000ULL);
+    return 1;
+}
+
+int platform_list_dir(const char *path, platform_dir_fn fn, void *arg)
+{
+    char pattern[1100], name[1100];
+    wchar_t *wp;
+    WIN32_FIND_DATAW fd;
+    HANDLE find;
+
+    snprintf(pattern, sizeof(pattern), "%s/*", path);
+    wp = wide(pattern);
+    if (wp == NULL)
+        return 0;
+    find = FindFirstFileW(wp, &fd);
+    free(wp);
+    if (find == INVALID_HANDLE_VALUE)
+        return 0;
+    do {
+        if (WideCharToMultiByte(CP_UTF8, 0, fd.cFileName, -1, name, (int)sizeof(name), NULL, NULL) <= 0)
+            continue;
+        if (strcmp(name, ".") != 0 && strcmp(name, "..") != 0)
+            fn(name, arg);
+    } while (FindNextFileW(find, &fd));
+    FindClose(find);
+    return 1;
+}
+#else
+#include <dirent.h>
+
+FILE *platform_fopen(const char *path, const char *mode)
+{
+    return fopen(path, mode);
+}
+
+int platform_replace(const char *from, const char *to)
+{
+    return rename(from, to) == 0;
+}
+
+int platform_stat(const char *path, int *is_dir, unsigned long long *size, long long *mtime)
+{
+    struct stat st;
+
+    if (stat(path, &st) != 0)
+        return 0;
+    if (is_dir != NULL)
+        *is_dir = S_ISDIR(st.st_mode);
+    if (size != NULL)
+        *size = (unsigned long long)st.st_size;
+    if (mtime != NULL)
+        *mtime = (long long)st.st_mtime;
+    return 1;
+}
+
+int platform_list_dir(const char *path, platform_dir_fn fn, void *arg)
+{
+    DIR *d = opendir(path);
+    struct dirent *e;
+
+    if (d == NULL)
+        return 0;
+    while ((e = readdir(d)) != NULL)
+        if (strcmp(e->d_name, ".") != 0 && strcmp(e->d_name, "..") != 0)
+            fn(e->d_name, arg);
+    closedir(d);
+    return 1;
+}
+#endif

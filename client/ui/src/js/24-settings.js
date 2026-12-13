@@ -94,6 +94,41 @@ function KeyBlock({ li }) {
   <//>`;
 }
 
+/* The folder of disc images the console starts games from. */
+function GamesBlock() {
+  const [msg, setMsg] = useState(['', true]);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (!S.local.value) loadLocal(); }, []);
+  const l = S.local.value || {};
+
+  const save = async e => {
+    e.preventDefault();
+    setBusy(true); setMsg([t('saving...'), true]);
+    try {
+      const r = await postForm('/games/dir', { dir: e.target.dir.value.trim() });
+      setMsg(r.ok ? [t('saved, scanning the folder'), true] : [r.error || t('failed'), false]);
+    } catch (err) { setMsg([t('could not reach the client'), false]); }
+    setBusy(false);
+    loadLocal();
+  };
+  const rescan = async () => {
+    try { await postForm('/games/rescan', {}); } catch (err) { /* the poll shows it */ }
+    loadLocal();
+  };
+
+  return html`<${Pane} title=${t('GAMES ON THIS PC')}>
+    <div class="note">${t('A folder of PS2 disc images (.iso). The console starts them over the network cable; LIBRARY, ON THIS PC lists them.')}</div>
+    <form onSubmit=${save}>
+      <label>${t('folder')}</label>
+      <input class="f" name="dir" key=${l.dir || ''} defaultValue=${l.dir || ''} placeholder="D:\\PS2" autocomplete="off" />
+      <${Btn} type="submit" primary disabled=${busy}>${t('SAVE FOLDER')}<//>
+      ${l.dir && html`<${Btn} onClick=${rescan} disabled=${busy || l.scanning}>${t('SCAN AGAIN')}<//>`}
+    </form>
+    ${l.note && html`<div class="note">${l.scanning ? t('scanning...') : l.note}</div>`}
+    <${Msg} text=${msg[0]} good=${msg[1]} />
+  <//>`;
+}
+
 function LanBlock({ lan }) {
   const [msg, setMsg] = useState(['', true]);
   const [busy, setBusy] = useState(false);
@@ -291,6 +326,7 @@ function SettingsTab() {
   return html`<div class="tab"><div class="set">
     <${AccountBlock} li=${li} />
     <${KeyBlock} li=${li} />
+    <${GamesBlock} />
     ${hc.available && html`<${HardcoreBlock} hc=${hc} />`}
     <${NoticeBlock} notice=${notice} />
     <${LanBlock} lan=${lan} />

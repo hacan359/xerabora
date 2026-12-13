@@ -28,7 +28,7 @@ stream or the network gamepad. Setup is in the
 | Tab | What you find there |
 |---|---|
 | **LIVE** | The game you play now: your achievements and points, progress inside an achievement ("3 of 10"), what to go for next, what you can miss, live leaderboards. |
-| **LIBRARY** | Every game you have played on RetroAchievements, up to 500, with your progress in each. |
+| **LIBRARY** | Every game you have played on RetroAchievements, up to 500, with your progress in each. **ON THIS PC** lists the disc images in your games folder. |
 | **GAME** | One game's achievements in full: points, rarity, the date you earned each one, other players' comments. |
 | **BOARDS** | A game's leaderboards with the top entry and your own. |
 | **PAD** | The network gamepad, see below. |
@@ -127,6 +127,45 @@ If nothing happens when you press:
 - If it has, open the game's Pad Emulator settings in OPL. Turn off a
   USB or Bluetooth mode on port 1.
 
+## Games from the PC (experimental)
+
+The client serves a folder of PS2 disc images to the console, and you
+start a game from the page. The image goes to the console over the
+network instead of from a USB stick.
+
+1. In OPL: **Network settings** → **RA games from the PC
+   (experimental)** → On, then **Save changes**. The console needs a
+   network cable; the computer can be on Wi-Fi.
+2. On **SETTINGS**, under **GAMES ON THIS PC**, set the folder with
+   your `.iso` images. The client hashes each image once and matches it
+   to its RetroAchievements game. No Web API key is needed for that.
+3. Open **LIBRARY** and press **ON THIS PC**. A game found
+   on RetroAchievements shows its cover.
+4. Leave OPL's menu on the TV and press **START** on a game. The same
+   button is on the game's own page.
+
+**START** is grey while the console is not in OPL's menu: it is off,
+a game is running, or the setting in OPL is off.
+
+On Windows, allow `xerabora.exe` in the firewall when Windows shows the prompt
+(private networks). The console finds the client by broadcast on UDP
+port 62966. Any device on your network can get the files in that
+folder while the client runs.
+
+The folder and **START** work on the computer that runs the client,
+not from another device's page.
+
+What does not work:
+
+- images other than `.iso`;
+- the game's own settings from OPL: virtual memory cards,
+  compatibility modes and the video mode selector do not apply to a
+  game started this way;
+- an image not found on RetroAchievements starts and earns nothing;
+- one console at a time.
+
+`--games DIR` sets the folder from the command line.
+
 ## Sounds
 
 You hear a sound when the console connects, when it goes silent for
@@ -142,7 +181,9 @@ into the `sounds` folder inside the client's folder.
 | Linux, macOS | `~/.config/xerabora` |
 
 You find your saved login, the key and `xerabora.log` there. The client
-does not save your password.
+does not save your password. The `games` file there, with the image
+hash of each game you checked, is deprecated and goes away in the next
+major version.
 
 ## macOS: the first start
 
@@ -161,6 +202,8 @@ Finder's right-click menu, or run
 | `--server` | Keeps the client running with no page open, for a home server. |
 | `--bind 0.0.0.0` | Opens the page to the network for this run, for a computer with no browser. Sign in with `--user` and `--api-key`. |
 | `--obs DIR` | Writes labels and `data.json` for OBS. |
+| `--games DIR` | Serves the disc images in this folder to the console. |
+| `--game SERIAL=HASH` | Deprecated, goes away in the next major version. The console sends the image hash itself. |
 
 `#tab=live`, `#lang=es` or `#theme=8bit` at the end of the page address
 opens one window on that tab, in that language or in that look.

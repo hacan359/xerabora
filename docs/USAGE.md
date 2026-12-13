@@ -195,6 +195,13 @@ Not covered: PS1 games on an MMCE device, an APA-formatted HDD or a
 share. MX4SIO, iLink and an exFAT HDD should work like an exFAT stick;
 we have not run them.
 
+## Games from the PC
+
+With **RA games from the PC (experimental)** on in OPL's **Network
+settings**, the client starts a game from a folder of images on the
+computer and sends it to the console over the network cable. Steps and
+limits: [CLIENT](CLIENT.md#games-from-the-pc-experimental).
+
 ## Running from USB only (no share)
 
 You need no network share. Set up **Network settings** in OPL once so

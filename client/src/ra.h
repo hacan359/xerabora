@@ -42,6 +42,9 @@ void ra_unload_game(rc_client_t *client);
 /* Hash of the game currently loaded, or "" when none. */
 const char *ra_loaded_hash(void);
 
+/* The User-Agent every server request carries. */
+const char *ra_user_agent(void);
+
 /* Logs the achievement summary of the loaded game. */
 void ra_log_summary(rc_client_t *client);
 

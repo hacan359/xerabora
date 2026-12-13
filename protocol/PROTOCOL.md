@@ -213,6 +213,11 @@ not say which image it is. With this message a client that has never
 seen the game, on another PC for example, loads the right set without
 a new check from the menu.
 
+An agent that sends no `RAI1` sends `RAQ1` again after the client
+restarts. The reference client still keeps the pairs of serial and hash
+from earlier checks in a `games` file; the file and the `--game` option
+are deprecated and go away in the next major version.
+
 `mods` and `proof` come from a release build of the agent. `mods`, two
 hex digits, is a bit per thing that changes the game: 01 memory
 patches, 02 a forced video mode. `proof` is the md5, 32 hex digits, of
@@ -259,6 +264,31 @@ there because the reference agent takes every message as a tag, a
 space and a value. An agent that cannot reset ignores it. Where the
 console lands afterwards is the loader's setting, not the protocol's.
 
+## Start a game from the PC
+
+    PC -> console   RAL1 <handle> <sectors> <layer1> <media> <boot file> <hash>
+    console -> PC   RAL2 <boot file> OK
+                    RAL2 <boot file> NO <reason>
+
+The client serves a folder of disc images over UDPFS and starts one of
+them on the console. Before it sends `RAL1` it opens the image on its
+UDPFS server and keeps it open across new sessions; `handle` is the
+server's number for it. `sectors` is the image size in 2048-byte
+sectors, `layer1` the first sector of the second layer (0 for a single
+layer), `media` is `cd` or `dvd`, `boot file` the name SYSTEM.CNF boots
+(`SLUS_123.45`), and `hash` the RA image hash, or `-` when there is
+none. The agent fetches the watch list by that hash as for `RAQ1`,
+answers `RAL2`, and boots the game; in the game it finds the UDPFS
+server by broadcast on UDP port 62966 and requests the image's sectors by `handle`.
+UDPFS and its transport UDPRDMA are Neutrino's; the reference server
+is `pc/udpfs_server.py` in the Neutrino repository.
+
+The client sends `RAL1` to the address of the last `RAM1` and to the
+subnet broadcast, and repeats it with every `RAM1` until `RAL2` comes.
+The client sends it only while the menu's `RAM1` keeps coming; with a
+game running there is no `RAM1` and nothing to start. An agent that
+cannot start games ignores `RAL1`.
+
 ## Gamepad
 
     PC -> console   RAJ1 <seq> <buttons> <lx><ly><rx><ry>
@@ -288,8 +318,8 @@ pad after 3 s. An agent without a gamepad ignores the message.
 
     console -> PC   RAM1 <reserved>
 
-Sent every two seconds by an agent that listens for `RAJ1` while no
-game runs (the reference agent sends it from the loader's menu, from the
+Sent every two seconds by an agent that accepts `RAJ1` or `RAL1`
+while no game runs (the reference agent sends it from the loader's menu, from the
 port it uses in a game). The client takes the console's address from it,
 as it does from `RAH1`, and answers nothing.
 
@@ -305,8 +335,8 @@ sends them only when started with `--badge`.
 3. Fetch the watch list with `RAG1` and keep it.
 4. Every frame, read the listed addresses and stream them as `RA15`
    snapshots in watch-list order.
-5. Optionally, keep the discovery port open and act on `RAU1`, `RAR1`
-   and `RAJ1`.
+5. Optionally, keep the discovery port open and act on `RAU1`, `RAR1`,
+   `RAJ1` and `RAL1`.
 
 The hash must match what RetroAchievements expects for that console. The
 memory addresses and the hashing scheme are the only console-specific

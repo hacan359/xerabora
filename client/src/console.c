@@ -1,4 +1,5 @@
 #include "console.h"
+#include "games.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -42,20 +43,51 @@ static int valid_hash(const char *hash)
     return hash[32] == '\0';
 }
 
+/* Pairs given before the file was loaded wait in the table; the file
+   is written once it has been merged in. */
+static int g_games_loaded = 0;
+static int g_games_unsaved = 0;
+
+/* Writes the table beside the file and puts it in the file's place, so
+   a failed write leaves the old file whole. */
 static void save_games(void)
 {
-    char path[600];
+    char path[600], tmp[608];
     FILE *f;
-    int i;
+    int i, ok;
 
+    if (!g_games_loaded) {
+        g_games_unsaved = 1;
+        return;
+    }
     if (config_games_path(path, sizeof(path)) != 0)
         return;
-    f = fopen(path, "w");
-    if (f == NULL)
+    snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+    f = fopen(tmp, "w");
+    if (f == NULL) {
+        log_warn("games file not saved: %s could not be written", tmp);
         return;
+    }
     for (i = 0; i < g_games_count; i++)
         fprintf(f, "%s %s\n", g_games[i].serial, g_games[i].hash);
-    fclose(f);
+    ok = ferror(f) == 0;
+    ok = fclose(f) == 0 && ok;
+    if (!ok || !platform_replace(tmp, path)) {
+        log_warn("games file not saved: %s could not be replaced", path);
+        remove(tmp);
+        return;
+    }
+    g_games_unsaved = 0;
+}
+
+static int known_serial(const char *serial)
+{
+    int i;
+
+    for (i = 0; i < g_games_count; i++)
+        if (strcmp(g_games[i].serial, serial) == 0)
+            return 1;
+    return 0;
 }
 
 /* Appends a pair, doubling the table when it is full. Returns 0, or -1
@@ -86,15 +118,25 @@ void console_load_games(void)
 
     if (config_games_path(path, sizeof(path)) != 0)
         return;
+    g_games_loaded = 1;
     f = fopen(path, "r");
-    if (f == NULL)
-        return;
-    while (fgets(line, sizeof(line), f) != NULL) {
-        if (sscanf(line, "%15s %39s", serial, hash) == 2 && valid_hash(hash) &&
-            add_game(serial, hash) != 0)
-            break;
+    if (f != NULL) {
+        /* One row per serial: a pair from the command line wins over
+           the file, and of two rows in the file the first one stays. */
+        while (fgets(line, sizeof(line), f) != NULL) {
+            if (sscanf(line, "%15s %39s", serial, hash) != 2 || !valid_hash(hash))
+                continue;
+            if (known_serial(serial)) {
+                g_games_unsaved = 1;
+                continue;
+            }
+            if (add_game(serial, hash) != 0)
+                break;
+        }
+        fclose(f);
     }
-    fclose(f);
+    if (g_games_unsaved)
+        save_games();
     if (g_games_count > 0)
         log_info("%d known game%s loaded from %s", g_games_count, g_games_count == 1 ? "" : "s", path);
 }
@@ -459,13 +501,27 @@ int console_serve(sock_t sock, const char *pkt, size_t len,
 
     if (strncmp(pkt, "RAH1 ", 5) == 0 || strncmp(pkt, "RAK1 ", 5) == 0 ||
         strncmp(pkt, "RAK2 ", 5) == 0 || strncmp(pkt, "RAI1 ", 5) == 0 ||
-        strncmp(pkt, "RAM1 ", 5) == 0)
+        strncmp(pkt, "RAM1 ", 5) == 0 || strncmp(pkt, "RAL2 ", 5) == 0)
         console_learn(sock, from);
 
     /* "RAM1": the console sits in the loader's menu and listens for the
-       gamepad. Nothing to answer. */
-    if (strncmp(pkt, "RAM1 ", 5) == 0)
+       gamepad and for a launch. Nothing to answer. */
+    if (strncmp(pkt, "RAM1 ", 5) == 0) {
+        games_console_in_menu();
         return 1;
+    }
+
+    /* "RAL2 <boot file> OK|NO <reason>": the answer to a launch. */
+    if (strncmp(pkt, "RAL2 ", 5) == 0) {
+        char text[160];
+        size_t take = len - 5 < sizeof(text) - 1 ? len - 5 : sizeof(text) - 1;
+
+        memcpy(text, pkt + 5, take);
+        text[take] = '\0';
+        text[strcspn(text, "\r\n")] = '\0';
+        games_launch_answer(text);
+        return 1;
+    }
 
     if (strncmp(pkt, "RAI1 ", 5) == 0) {
         /* The running game's serial and the image hash its watch list
@@ -674,6 +730,24 @@ void console_learn(sock_t sock, const struct sockaddr_in *from)
     g_console_sock = sock;
     log_info("console at %s:%d, learned from its own packets",
              inet_ntoa(from->sin_addr), ntohs(from->sin_port));
+}
+
+int console_known(void)
+{
+    return g_console_known && g_console_sock != SOCK_INVALID;
+}
+
+int console_send_text(const char *text)
+{
+    char msg[320];
+    size_t n = strlen(text);
+
+    if (!console_known() || n >= sizeof(msg))
+        return 0;
+    memcpy(msg, text, n + 1);
+    send_reply(g_console_sock, msg, n, sizeof(msg), &g_console);
+    send_reply(g_console_sock, msg, n, sizeof(msg), &g_console_bcast);
+    return 1;
 }
 
 int console_send_reset(void)

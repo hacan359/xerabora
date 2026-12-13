@@ -13,10 +13,12 @@
 #include "discord.h"
 #include "console.h"
 #include "follow.h"
+#include "games.h"
 #include "hardcore.h"
 #include "log.h"
 #include "ra.h"
 #include "raweb.h"
+#include "udpfs.h"
 #include "ui_page.h"
 #include "version.h"
 
@@ -1309,6 +1311,40 @@ static int serve_settings(sock_t c, const char *req, const char *body, rc_client
         return 1;
     }
 
+    if (strncmp(req, "POST /games/dir", 15) == 0) {
+        char dir[512];
+
+        form_field(body, "dir", dir, sizeof(dir));
+        dir[strcspn(dir, "\r\n")] = '\0';
+        udpfs_set_root(dir);
+        games_set_dir(udpfs_root());
+        if (config_save_gamedir(udpfs_root()) != 0)
+            log_warn("could not save the games folder; it holds until exit");
+        log_info("games folder set from the page: %s", udpfs_root()[0] != '\0' ? udpfs_root() : "none");
+        n = snprintf(out, sizeof(out), "{\"ok\":true}");
+        respond(c, "application/json; charset=utf-8", out, n);
+        return 1;
+    }
+
+    if (strncmp(req, "POST /games/rescan", 18) == 0) {
+        games_rescan();
+        n = snprintf(out, sizeof(out), "{\"ok\":true}");
+        respond(c, "application/json; charset=utf-8", out, n);
+        return 1;
+    }
+
+    if (strncmp(req, "POST /games/launch", 18) == 0) {
+        char rel[512];
+        const char *why = "";
+        int ok;
+
+        form_field(body, "rel", rel, sizeof(rel));
+        ok = games_launch(rel, &why);
+        n = snprintf(out, sizeof(out), "{\"ok\":%s,\"error\":\"%s\"}", ok ? "true" : "false", why);
+        respond(c, "application/json; charset=utf-8", out, n);
+        return 1;
+    }
+
     if (strncmp(req, "POST /reset", 11) == 0) {
         int sent = console_send_reset();
 
@@ -1503,7 +1539,16 @@ void webui_serve(sock_t listener, rc_client_t *client)
         return; /* deliberately not closed */
     }
 
-    if (strncmp(req, "GET /profile", 12) == 0 ||
+    if (strncmp(req, "GET /games", 10) == 0) {
+        char *body = malloc(1024 * 1024);
+
+        if (body != NULL) {
+            int len = games_json(body, 1024 * 1024);
+
+            respond(c, "application/json; charset=utf-8", body, len);
+            free(body);
+        }
+    } else if (strncmp(req, "GET /profile", 12) == 0 ||
         strncmp(req, "GET /library", 12) == 0 ||
         strncmp(req, "GET /boards", 11) == 0 ||
         strncmp(req, "GET /comments", 13) == 0 ||

@@ -58,6 +58,12 @@ int console_notice(void);
    in-game reset combo does. 1 when sent, 0 with no console address. */
 int console_send_reset(void);
 
+/* 1 once a console has named its address. */
+int console_known(void);
+/* Sends one text line to the console's address and its subnet. 1 when
+   sent. */
+int console_send_text(const char *text);
+
 /* The console started a game: the proof of the last one is dropped. */
 void console_game_started(void);
 

@@ -18,6 +18,8 @@ const S = {
   libFilter: signal('all'),
   libConsoles: signal(new Set()),   /* empty = every console */
   libConsolesOpen: signal(false),
+  local: signal(null),          /* /games: the images in the games folder */
+  launchMsg: signal(''),        /* why the last launch was refused */
   gameSort: signal('author'),
   gameFilter: signal('all'),
   gameCache: {},                /* id -> /game answer */

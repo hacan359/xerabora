@@ -22,6 +22,8 @@
 #include "console.h"
 #include "discord.h"
 #include "follow.h"
+#include "udpfs.h"
+#include "games.h"
 #include "hardcore.h"
 
 /* Seconds without any page before the client takes the last page as
@@ -73,6 +75,7 @@ static void usage(void)
            "  --hashes ID        print the image hashes RA knows for a game and exit\n"
            "  --port N           UDP port to listen on (default %d)\n"
            "  --game SERIAL=HASH remember an image hash for a game serial\n"
+           "                     (deprecated: the console sends the hash itself)\n"
            "  --survey HASH      load the set for this image hash, print what its watch\n"
            "                     list would need with no ceiling, and exit\n"
            "  --survey-console N  the same count for every game of console N (PS2 is 21)\n"
@@ -84,6 +87,7 @@ static void usage(void)
            "                     also in xerabora.log next to the saved login)\n"
            "  --trace            log every server request and rcheevos message\n"
            "  --dry-run          log unlocks and leaderboard entries instead of sending them\n"
+           "  --games <folder>   serve the disc images in this folder to the console\n"
            "  --test-unlock      send the console a fake unlock notice every 20 s, for bench runs\n"
            "  --badge <file>     8 KB raw 64x64 PSMCT16 badge to push to the console (lab builds)\n"
            "  --help             this text\n"
@@ -679,6 +683,18 @@ static void startup_summary(int ui_ok, int ui_port, int signed_in, const char *u
     fflush(stdout);
 }
 
+/* Serves the folder of disc images named on the command line or saved
+   earlier. */
+static void games_start(void)
+{
+    char dir[512];
+
+    if (udpfs_root()[0] == '\0' && config_load_gamedir(dir, sizeof(dir)))
+        udpfs_set_root(dir);
+    udpfs_start();
+    games_set_dir(udpfs_root());
+}
+
 int main(int argc, char **argv)
 {
     const char *arg_user = NULL, *arg_password = NULL, *arg_survey = NULL;
@@ -734,6 +750,7 @@ int main(int argc, char **argv)
                 *eq = '\0';
                 console_remember_game(tmp, eq + 1);
             }
+            log_warn("--game is deprecated and goes away in the next major version");
         } else if (strcmp(argv[i], "--survey") == 0 && i + 1 < argc) {
             arg_survey = argv[++i];
         } else if (strcmp(argv[i], "--survey-console") == 0 && i + 1 < argc) {
@@ -748,6 +765,9 @@ int main(int argc, char **argv)
             log_set_trace(1);
         } else if (strcmp(argv[i], "--dry-run") == 0) {
             ra_set_dry_run(1);
+        } else if (strcmp(argv[i], "--games") == 0 && i + 1 < argc) {
+            udpfs_set_root(argv[++i]);
+            config_save_gamedir(udpfs_root());
         } else if (strcmp(argv[i], "--ui-port") == 0 && i + 1 < argc) {
             ui_port = atoi(argv[++i]);
         } else if (strcmp(argv[i], "--bind") == 0 && i + 1 < argc) {
@@ -876,6 +896,7 @@ int main(int argc, char **argv)
         webui_set_lan(config_load_lan());
         follow_set_enabled(config_load_follow());
         hardcore_init();
+    games_start();
     console_set_notice(config_load_notice());
         patches_load();
         only = webui_start(XERABORA_UI_PORT);
@@ -941,6 +962,7 @@ int main(int argc, char **argv)
        not open. */
     follow_set_enabled(config_load_follow());
     hardcore_init();
+    games_start();
     console_set_notice(config_load_notice());
     patches_load();
     if (ui_wanted) {
@@ -1164,6 +1186,7 @@ int main(int argc, char **argv)
         }
         test_unlock_tick();
         badge_tick();
+        games_tick();
 
         n = (int)recvfrom(sock, (char *)pkt, sizeof(pkt) - 1, 0, (struct sockaddr *)&from, &fromlen);
         if (n <= 0)
@@ -1192,6 +1215,7 @@ int main(int argc, char **argv)
 
         link_seen(inet_ntoa(from.sin_addr));
         console_learn(sock, &from);
+        games_note_telemetry();
         webui_note_packet();
         /* Telemetry waits for the worker: the watch list it would be
            matched against is being rebuilt. */

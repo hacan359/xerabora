@@ -50,7 +50,7 @@ after cloning. Building the client needs only `third_party/rcheevos`; the
 | `client/` | the PC client: the RetroAchievements client, its page (`ui/`), the protocol side |
 | `android/` | the same client as an Android app: backends for `http.h` and `sound.h`, the service and the notifications ([`android/README.md`](../android/README.md)) |
 | `protocol/` | the wire protocol &mdash; [`PROTOCOL.md`](../protocol/PROTOCOL.md) plus the shared `ra_snap.h` / `ra_watch.h` |
-| `opl/` | submodule &rarr; the [OPL+RA fork](https://github.com/hacan359/Open-PS2-Loader/tree/ra), the PS2 agent. RA additions: `src/ra*.c`, `ee_core/src/ra.c`, `ee_core/src/ra_overlay.c`, `modules/network/raudp`, `modules/network/ps2ips-ra`, small changes in `SMSTCPIP` and `smap-ingame` |
+| `opl/` | submodule &rarr; the [OPL+RA fork](https://github.com/hacan359/Open-PS2-Loader/tree/ra), the PS2 agent. RA additions: `src/ra*.c`, `ee_core/src/ra.c`, `ee_core/src/ra_overlay.c`, `modules/network/raudp`, `modules/network/ps2ips-ra`, small changes in `SMSTCPIP` and `smap-ingame`; for a game started from the PC `src/pclaunch.c`, `modules/network/udpfs_*`, `modules/network/raudp_ms` and `modules/iopcore/cdvdman/device-udpfs.c` |
 | `third_party/rcheevos` | submodule, rcheevos, unmodified |
 | `docs/` | the project page, the usage guide, screenshots |
 | `tools/` | development helpers |
@@ -91,6 +91,10 @@ hash, and speak the protocol. The client does the rest.
   FIFO fills and nobody drains it, and `lwip_sendto()` puts nothing on
   the wire. `raudp` therefore walks the receive descriptors itself and
   sends its replies down the same raw path as the telemetry.
+- A game started from the PC runs on another network chain:
+  `udpfs_smap`, `udpfs_ministack` and `udpfs_fhi`, adapted from
+  Neutrino. lwIP is not loaded there, and `raudp_ms` is `raudp` built
+  with `RA_MINISTACK`, which sends and receives through the ministack.
 - `modules/network/common/smstcpip.h` declared `lwip_recvfrom` with six
   arguments; the SMSTCPIP implementation takes eight. Fixed here.
 - The fork loads the network modules in every game mode, including USB,

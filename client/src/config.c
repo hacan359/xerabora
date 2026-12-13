@@ -99,6 +99,40 @@ int config_load_apikey(char *key, size_t size)
     return key[0] != '\0';
 }
 
+int config_load_gamedir(char *dir, size_t size)
+{
+    char base[512], path[600];
+    FILE *f;
+
+    if (platform_config_dir(base, sizeof(base)) != 0)
+        return 0;
+    snprintf(path, sizeof(path), "%s" SEP "gamedir", base);
+    f = fopen(path, "r");
+    if (f == NULL)
+        return 0;
+    if (fgets(dir, (int)size, f) == NULL)
+        dir[0] = '\0';
+    fclose(f);
+    dir[strcspn(dir, "\r\n")] = '\0';
+    return dir[0] != '\0';
+}
+
+int config_save_gamedir(const char *dir)
+{
+    char base[512], path[600];
+    FILE *f;
+
+    if (platform_config_dir(base, sizeof(base)) != 0)
+        return -1;
+    snprintf(path, sizeof(path), "%s" SEP "gamedir", base);
+    f = fopen(path, "w");
+    if (f == NULL)
+        return -1;
+    fprintf(f, "%s\n", dir != NULL ? dir : "");
+    fclose(f);
+    return 0;
+}
+
 int config_save_apikey(const char *key)
 {
     char path[600];

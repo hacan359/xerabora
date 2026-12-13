@@ -49,6 +49,31 @@ async function loadLibrary() {
   libraryLoading = false;
 }
 
+/* Fetches /games; polls again while a scan runs or a launch waits. */
+let localTimer = 0;
+async function loadLocal() {
+  clearTimeout(localTimer);
+  try {
+    S.local.value = await getJSON('/games');
+  } catch (e) {
+    S.local.value = { error: true, games: [] };
+  }
+  const l = S.local.value;
+  /* Keeps the START buttons in step with the console: in the menu or not. */
+  localTimer = setTimeout(loadLocal, l && (l.scanning || l.waiting) ? 1500 : 3000);
+}
+
+/* Starts an image on the console. A refusal shows over the list; the
+   console's answer comes back in /games. */
+async function launchLocal(rel) {
+  S.launchMsg.value = '';
+  try {
+    const r = await postForm('/games/launch', { rel });
+    if (!r.ok) S.launchMsg.value = t(r.error || 'failed');
+  } catch (e) { S.launchMsg.value = t('could not reach the client'); }
+  loadLocal();
+}
+
 /* Fetches /game once per id into S.gameCache and bumps gameTick. */
 const gameLoading = new Set();
 async function loadGame(id) {

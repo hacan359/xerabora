@@ -43,6 +43,8 @@ flashes gold on each unlock. No emulator.
 - Your library and game history from RetroAchievements.
 - A clean screen to capture in OBS.
 - A gamepad over the network (experimental).
+- Games started from the PC: the disc images stay in a folder on your
+  computer, and the client sends them to the console (experimental).
 - English, Brazilian Portuguese, Spanish and Russian.
 
 The [project page](https://hacan359.github.io/xerabora/) walks through
@@ -160,6 +162,21 @@ share do not get it. Limits and fixes:
   <img src="docs/screenshots/pad.png" alt="PAD: a DualShock 2 on the page" width="720">
 </p>
 
+## Games from the PC (experimental)
+
+Keep your `.iso` images in a folder on the computer and start them
+from the client. The client sends the image to the console over the
+network cable, and achievements work as usual.
+
+1. In OPL: **Network settings** → **RA games from the PC
+   (experimental)** → On, then **Save changes**.
+2. In the client: **SETTINGS** → **GAMES ON THIS PC**, set the folder.
+3. **LIBRARY** → **ON THIS PC** lists the images. With OPL's menu on
+   the TV, press **START** on a game.
+
+Limits and fixes:
+[docs/CLIENT.md](docs/CLIENT.md#games-from-the-pc-experimental).
+
 ## For developers
 
 - Build steps, the repository layout and notes on the OPL fork:
@@ -207,6 +224,12 @@ Tokyoship, CC BY 3.0 (`client/ui/vendor/LICENSE.pad-art`).
 
 Source of the game patches:
 [PCSX2/pcsx2_patches](https://github.com/PCSX2/pcsx2_patches).
+
+Games from the PC use code from
+[Neutrino](https://github.com/rickgaiser/neutrino) and
+[RiptOPL](https://github.com/NathanNeurotic/RiptOPL) (Academic Free
+License 3.0). Thanks to both projects and to
+[NULD](https://github.com/danielnuld/nuld).
 
 The RA mark belongs to RetroAchievements and the OPL name to the Open
 PS2 Loader project; they appear here to show what this project connects.

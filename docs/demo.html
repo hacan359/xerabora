@@ -537,6 +537,14 @@ main.wrap { flex: 1; padding-top: 18px; padding-bottom: 32px; container: page / 
 .card .foot > span:first-child { white-space: nowrap; }
 .card .foot .right { margin-left: auto; text-align: right; }
 .card .art .corner .award { background: rgba(6, 11, 23, 0.85); }
+.play { display: inline-flex; align-items: center; justify-content: center; gap: 9px; border: 1px solid transparent; cursor: pointer; background: var(--accent); color: var(--accent-ink); font: 700 11px/1 var(--font-display); letter-spacing: 0.12em; transition: transform 0.12s, filter 0.12s, box-shadow 0.12s; }
+.play svg { width: 15px; height: 15px; fill: currentColor; flex: none; }
+.play.row { width: 100%; margin-top: 10px; padding: 9px 12px; border-radius: 9px; }
+.play.wide { padding: 10px 16px; border-radius: 10px; box-shadow: var(--shadow); }
+.play:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px) scale(1.04); }
+.play:active:not(:disabled) { transform: scale(0.97); }
+.play:disabled { background: var(--bg-sunken); color: var(--ink-soft); border-color: var(--line); cursor: default; box-shadow: none; opacity: 0.85; }
+h3.sub { font: 600 12px var(--font-display); letter-spacing: 0.12em; color: var(--ink-soft); margin: 20px 0 10px; }
 
 .award { font: 600 10px/1 var(--font-display); letter-spacing: 0.1em; padding: 4px 7px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
 .award.gold { color: var(--gold); border-color: var(--gold); background: rgba(224, 165, 38, 0.12); }
@@ -1913,6 +1921,27 @@ const LANG = {
     "Shows your game in Discord.": "Показывает игру в Discord.",
     "Writes unlocks to a file, not to RetroAchievements.": "Пишет достижения в файл, а не в RetroAchievements.",
     "(no network address found yet)": "(сетевой адрес пока не найден)",
+    "START": "ЗАПУСК",
+    "ON THIS PC {n}": "НА ЭТОМ ПК {n}",
+    "not on RetroAchievements": "нет в RetroAchievements",
+    "NOT ON RETROACHIEVEMENTS": "НЕТ В RETROACHIEVEMENTS",
+    "no games folder yet: set it in SETTINGS": "папка с играми не задана: укажите её в НАСТРОЙКАХ",
+    "scanning {dir}...": "сканирую {dir}...",
+    "no disc images in this folder": "в этой папке нет образов дисков",
+    "GAMES ON THIS PC": "ИГРЫ НА ЭТОМ ПК",
+    "A folder of PS2 disc images (.iso). The console starts them over the network cable; LIBRARY, ON THIS PC lists them.": "Папка с образами дисков PS2 (.iso). Консоль запускает их по сетевому кабелю; список — в БИБЛИОТЕКЕ, НА ЭТОМ ПК.",
+    "folder": "папка",
+    "SAVE FOLDER": "СОХРАНИТЬ ПАПКУ",
+    "SCAN AGAIN": "ПРОСКАНИРОВАТЬ",
+    "saved, scanning the folder": "сохранено, сканирую папку",
+    "scanning...": "сканирую...",
+    "no such image in the games folder": "такого образа нет в папке с играми",
+    "no console yet: start OPL+RA on the PS2": "консоли пока нет: запустите OPL+RA на PS2",
+    "the image could not be opened": "образ не открылся",
+    "START FROM THIS PC": "ЗАПУСК С ПК",
+    "The console is not in the OPL menu": "консоль не в меню OPL",
+    "the console is not in the OPL menu": "консоль не в меню OPL",
+    "starting...": "запускаю...",
   },
 };
 
@@ -2147,6 +2176,8 @@ const S = {
   libFilter: signal('all'),
   libConsoles: signal(new Set()),   /* empty = every console */
   libConsolesOpen: signal(false),
+  local: signal(null),          /* /games: the images in the games folder */
+  launchMsg: signal(''),        /* why the last launch was refused */
   gameSort: signal('author'),
   gameFilter: signal('all'),
   gameCache: {},                /* id -> /game answer */
@@ -2390,6 +2421,31 @@ async function loadLibrary() {
     S.library.value = { error: true };
   }
   libraryLoading = false;
+}
+
+/* Fetches /games; polls again while a scan runs or a launch waits. */
+let localTimer = 0;
+async function loadLocal() {
+  clearTimeout(localTimer);
+  try {
+    S.local.value = await getJSON('/games');
+  } catch (e) {
+    S.local.value = { error: true, games: [] };
+  }
+  const l = S.local.value;
+  /* Keeps the START buttons in step with the console: in the menu or not. */
+  localTimer = setTimeout(loadLocal, l && (l.scanning || l.waiting) ? 1500 : 3000);
+}
+
+/* Starts an image on the console. A refusal shows over the list; the
+   console's answer comes back in /games. */
+async function launchLocal(rel) {
+  S.launchMsg.value = '';
+  try {
+    const r = await postForm('/games/launch', { rel });
+    if (!r.ok) S.launchMsg.value = t(r.error || 'failed');
+  } catch (e) { S.launchMsg.value = t('could not reach the client'); }
+  loadLocal();
 }
 
 /* Fetches /game once per id into S.gameCache and bumps gameTick. */
@@ -3114,9 +3170,37 @@ function awardBadge(g) {
   return null;
 }
 
+/* START on a card: the click stays on the button, not on the card. */
+/* Why an image cannot start now; '' when the console takes a launch. */
+function startBlock() {
+  const l = S.local.value;
+  if (l && l.waiting) return t('starting...');
+  return l && l.ready ? '' : t('The console is not in the OPL menu');
+}
+
+/* The start button of an image: across the foot of a card, or beside
+   the links on the game page. Grey while the console is not in the OPL
+   menu. */
+function StartBtn({ rel, row }) {
+  const why = startBlock();
+  return html`<button class=${'play ' + (row ? 'row' : 'wide')} disabled=${!!why}
+    title=${why || t('START FROM THIS PC')}
+    onClick=${e => { e.stopPropagation(); if (!why) launchLocal(rel); }}>
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11a.6.6 0 0 0 .92.5l8.6-5.5a.6.6 0 0 0 0-1L4.92 2a.6.6 0 0 0-.92.5z" /></svg>
+    <span>${row ? t('START') : t('START FROM THIS PC')}</span></button>`;
+}
+
+/* The image of a game in the games folder, by RetroAchievements id. */
+function localFor(id) {
+  const l = S.local.value;
+  if (!id || !l || !l.games) return null;
+  return l.games.find(x => x.id === id) || null;
+}
+
 /* A card: the award sits in the corner of the art, the console always
    shows in the foot, two bars for softcore and hardcore. */
 function GameCard({ g }) {
+  const here = localFor(g.id);
   const art = g.icon ? MEDIA + g.icon : '';
   const award = awardBadge(g);
   return html`<div class="card" onClick=${() => openGame(g.id)}>
@@ -3133,7 +3217,49 @@ function GameCard({ g }) {
           ? html` <span class="gold">${t('({n} hc)', { n: g.hardcore })}</span>` : ''}</span>
         <span class="right mute">${g.console}</span>
       </div>
+      ${here && html`<${StartBtn} rel=${here.rel} row />`}
     </div>
+  </div>`;
+}
+
+/* An image of the games folder: the RetroAchievements art and title when
+   the hash is found, else the file name. */
+function LocalCard({ g }) {
+  const art = g.icon || '';
+  const name = g.title || g.rel.split('/').pop().replace(/\.iso$/i, '');
+  return html`<div class="card" onClick=${() => { if (g.id) openGame(g.id); }}>
+    <div class="art">
+      ${art && html`<div class="blur" style=${{ backgroundImage: 'url(' + art + ')' }} />`}
+      ${art && html`<img src=${art} loading="lazy" alt="" onError=${e => e.target.remove()} />`}
+    </div>
+    <div class="meta">
+      <div class="name">${name}</div>
+      <div class="foot">
+        <span>${g.serial}</span>
+        <span class="right mute">${g.id ? (g.layers > 1 ? 'DVD9' : g.dvd ? 'DVD' : 'CD')
+          : t('not on RetroAchievements')}</span>
+      </div>
+      <${StartBtn} rel=${g.rel} row />
+    </div>
+  </div>`;
+}
+
+/* ON THIS PC: the games folder, the scan, and the console's answer. */
+function LocalGames() {
+  const l = S.local.value;
+  if (!l) return html`<${Empty}>${t('loading...')}<//>`;
+  if (l.error) return html`<${Empty}>${t('could not reach the client')}<//>`;
+  if (!l.dir) return html`<${Empty}>${t('no games folder yet: set it in SETTINGS')}<//>`;
+  const known = l.games.filter(g => g.id), other = l.games.filter(g => !g.id);
+  const msg = S.launchMsg.value || l.answer;
+  return html`<div>
+    <div class="note">${l.scanning ? t('scanning {dir}...', { dir: l.dir }) : l.dir}
+      ${l.note && !l.scanning ? ' · ' + l.note : ''}</div>
+    ${msg && html`<div class="msg ok">${msg}</div>`}
+    <div class="grid">${known.map(g => html`<${LocalCard} key=${g.rel} g=${g} />`)}</div>
+    ${other.length > 0 && html`<h3 class="sub">${t('NOT ON RETROACHIEVEMENTS')}</h3>
+      <div class="grid">${other.map(g => html`<${LocalCard} key=${g.rel} g=${g} />`)}</div>`}
+    ${!l.games.length && !l.scanning && html`<${Empty}>${t('no disc images in this folder')}<//>`}
   </div>`;
 }
 
@@ -3141,13 +3267,27 @@ const LIB_FILTERS = [['all', 'ALL {n}'], ['new', 'NOT STARTED'], ['progress', 'I
                      ['beaten', 'BEATEN'], ['mastered', 'MASTERED']];
 
 function LibraryTab() {
-  useEffect(() => { loadLibrary(); }, []);
+  useEffect(() => { loadLibrary(); loadLocal(); }, []);
   const library = S.library.value;
-
-  if (!library) return html`<div class="tab"><${Empty}>${t('loading your library...')}<//></div>`;
-  if (library.error) return html`<div class="tab"><${Empty}>${t('could not reach the client')}<//></div>`;
-
   const filter = S.libFilter.value;
+  const local = S.local.value;
+  const nLocal = local && local.games ? local.games.length : 0;
+  const pcChip = html`<${Chip} on=${filter === 'pc'} onClick=${() => { S.libFilter.value = 'pc'; loadLocal(); }}>
+    ${t('ON THIS PC {n}', { n: nLocal })}<//>`;
+
+  if (filter === 'pc' || !library || library.error) {
+    return html`<div class="tab">
+      <div class="filters">
+        ${library && !library.error && html`<${Chip} on=${false} onClick=${() => { S.libFilter.value = 'all'; }}>
+          ${t('ALL {n}', { n: library.length })}<//>`}
+        ${pcChip}
+      </div>
+      ${filter === 'pc' ? html`<${LocalGames} />`
+        : !library ? html`<${Empty}>${t('loading your library...')}<//>`
+        : html`<${Empty}>${t('could not reach the client')}<//>`}
+    </div>`;
+  }
+
   const consoles = S.libConsoles.value;
   const open = S.libConsolesOpen.value;
 
@@ -3178,6 +3318,7 @@ function LibraryTab() {
     <div class="filters">
       ${LIB_FILTERS.map(([k, label]) => html`<${Chip} key=${k} on=${filter === k}
         onClick=${() => { S.libFilter.value = k; }}>${t(label, { n: library.length })}<//>`)}
+      ${pcChip}
       <${Chip} on=${consoles.size > 0} onClick=${() => { S.libConsolesOpen.value = !open; }}>
         ${conLabel} ${open ? '▴' : '▾'}<//>
     </div>
@@ -3223,7 +3364,7 @@ function Loading({ id }) {
 function GameTab() {
   const id = S.gameId.value;
   S.gameTick.value; /* re-render when a fetch lands */
-  useEffect(() => { loadGame(id); loadLibrary(); }, [id]);
+  useEffect(() => { loadGame(id); loadLibrary(); if (!S.local.value) loadLocal(); }, [id]);
   /* The award and the hardcore count come from the library entry:
      /game has neither. */
   const lib = (Array.isArray(S.library.value) ? S.library.value : []).find(x => x.id === id);
@@ -3254,6 +3395,8 @@ function GameTab() {
         </div>
         <${Bars} labels awarded=${g.awarded} hardcore=${lib ? lib.hardcore : 0} total=${g.total} />
         <div class="sub">
+          ${localFor(id) && html`<${StartBtn} rel=${localFor(id).rel} />`}
+          ${localFor(id) && (S.launchMsg.value || startBlock()) && html`<span class="mute">${S.launchMsg.value || startBlock()}</span>`}
           <a href=${'https://retroachievements.org/game/' + g.id} target="_blank" rel="noopener">${t('on retroachievements.org')}</a>
         </div>
       </div>
@@ -3420,6 +3563,41 @@ function KeyBlock({ li }) {
       <input class="f" name="key" autocomplete="off" />
       <${Btn} type="submit" primary disabled=${busy}>${t('SAVE KEY')}<//>
     </form>
+    <${Msg} text=${msg[0]} good=${msg[1]} />
+  <//>`;
+}
+
+/* The folder of disc images the console starts games from. */
+function GamesBlock() {
+  const [msg, setMsg] = useState(['', true]);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (!S.local.value) loadLocal(); }, []);
+  const l = S.local.value || {};
+
+  const save = async e => {
+    e.preventDefault();
+    setBusy(true); setMsg([t('saving...'), true]);
+    try {
+      const r = await postForm('/games/dir', { dir: e.target.dir.value.trim() });
+      setMsg(r.ok ? [t('saved, scanning the folder'), true] : [r.error || t('failed'), false]);
+    } catch (err) { setMsg([t('could not reach the client'), false]); }
+    setBusy(false);
+    loadLocal();
+  };
+  const rescan = async () => {
+    try { await postForm('/games/rescan', {}); } catch (err) { /* the poll shows it */ }
+    loadLocal();
+  };
+
+  return html`<${Pane} title=${t('GAMES ON THIS PC')}>
+    <div class="note">${t('A folder of PS2 disc images (.iso). The console starts them over the network cable; LIBRARY, ON THIS PC lists them.')}</div>
+    <form onSubmit=${save}>
+      <label>${t('folder')}</label>
+      <input class="f" name="dir" key=${l.dir || ''} defaultValue=${l.dir || ''} placeholder="D:\\PS2" autocomplete="off" />
+      <${Btn} type="submit" primary disabled=${busy}>${t('SAVE FOLDER')}<//>
+      ${l.dir && html`<${Btn} onClick=${rescan} disabled=${busy || l.scanning}>${t('SCAN AGAIN')}<//>`}
+    </form>
+    ${l.note && html`<div class="note">${l.scanning ? t('scanning...') : l.note}</div>`}
     <${Msg} text=${msg[0]} good=${msg[1]} />
   <//>`;
 }
@@ -3621,6 +3799,7 @@ function SettingsTab() {
   return html`<div class="tab"><div class="set">
     <${AccountBlock} li=${li} />
     <${KeyBlock} li=${li} />
+    <${GamesBlock} />
     ${hc.available && html`<${HardcoreBlock} hc=${hc} />`}
     <${NoticeBlock} notice=${notice} />
     <${LanBlock} lan=${lan} />

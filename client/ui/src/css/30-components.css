@@ -196,6 +196,14 @@
 .card .foot > span:first-child { white-space: nowrap; }
 .card .foot .right { margin-left: auto; text-align: right; }
 .card .art .corner .award { background: rgba(6, 11, 23, 0.85); }
+.play { display: inline-flex; align-items: center; justify-content: center; gap: 9px; border: 1px solid transparent; cursor: pointer; background: var(--accent); color: var(--accent-ink); font: 700 11px/1 var(--font-display); letter-spacing: 0.12em; transition: transform 0.12s, filter 0.12s, box-shadow 0.12s; }
+.play svg { width: 15px; height: 15px; fill: currentColor; flex: none; }
+.play.row { width: 100%; margin-top: 10px; padding: 9px 12px; border-radius: 9px; }
+.play.wide { padding: 10px 16px; border-radius: 10px; box-shadow: var(--shadow); }
+.play:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px) scale(1.04); }
+.play:active:not(:disabled) { transform: scale(0.97); }
+.play:disabled { background: var(--bg-sunken); color: var(--ink-soft); border-color: var(--line); cursor: default; box-shadow: none; opacity: 0.85; }
+h3.sub { font: 600 12px var(--font-display); letter-spacing: 0.12em; color: var(--ink-soft); margin: 20px 0 10px; }
 
 .award { font: 600 10px/1 var(--font-display); letter-spacing: 0.1em; padding: 4px 7px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
 .award.gold { color: var(--gold); border-color: var(--gold); background: rgba(224, 165, 38, 0.12); }

@@ -457,6 +457,13 @@ int ra_last_load_result(void)
     return g_game.result;
 }
 
+const char *ra_user_agent(void)
+{
+    if (g_user_agent[0] == '\0')
+        set_user_agent();
+    return g_user_agent;
+}
+
 const char *ra_loaded_hash(void)
 {
     return g_loaded_hash;

@@ -53,10 +53,13 @@ add_library(xerabora SHARED
     net_guard.c)
 
 target_include_directories(xerabora PRIVATE
-    "${RC}/include" "${RC}/src" "${RC}/src/rcheevos" "${RC}/src/rapi"
+    "${RC}/include" "${RC}/src" "${RC}/src/rcheevos" "${RC}/src/rapi" "${RC}/src/rhash"
     "${ROOT}/protocol" "${CLIENT}/src")
 
 target_compile_options(xerabora PRIVATE -std=gnu99 -Wall -Wno-unused-parameter)
+
+# Disc hashing only, as in client/Makefile: the games folder holds PS2 images.
+target_compile_definitions(xerabora PRIVATE RC_HASH_NO_ROM RC_HASH_NO_ZIP RC_HASH_NO_ENCRYPTED)
 
 # The key of a release build, from the environment, as in client/Makefile.
 if(NOT "$ENV{XERABORA_BUILD_KEY}" STREQUAL "")

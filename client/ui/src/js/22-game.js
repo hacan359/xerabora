@@ -30,7 +30,7 @@ function Loading({ id }) {
 function GameTab() {
   const id = S.gameId.value;
   S.gameTick.value; /* re-render when a fetch lands */
-  useEffect(() => { loadGame(id); loadLibrary(); }, [id]);
+  useEffect(() => { loadGame(id); loadLibrary(); if (!S.local.value) loadLocal(); }, [id]);
   /* The award and the hardcore count come from the library entry:
      /game has neither. */
   const lib = (Array.isArray(S.library.value) ? S.library.value : []).find(x => x.id === id);
@@ -61,6 +61,8 @@ function GameTab() {
         </div>
         <${Bars} labels awarded=${g.awarded} hardcore=${lib ? lib.hardcore : 0} total=${g.total} />
         <div class="sub">
+          ${localFor(id) && html`<${StartBtn} rel=${localFor(id).rel} />`}
+          ${localFor(id) && (S.launchMsg.value || startBlock()) && html`<span class="mute">${S.launchMsg.value || startBlock()}</span>`}
           <a href=${'https://retroachievements.org/game/' + g.id} target="_blank" rel="noopener">${t('on retroachievements.org')}</a>
         </div>
       </div>
