@@ -1,6 +1,9 @@
 #include "platform.h"
 
 #include <stdio.h>
+#ifndef _WIN32
+#include <fcntl.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
 
@@ -213,6 +216,36 @@ int platform_wait_readable(sock_t sock, int timeout_ms)
     if (r < 0)
         return -1;
     return r > 0 ? 1 : 0;
+}
+
+int platform_wait_writable(sock_t sock, int timeout_ms)
+{
+    fd_set set;
+    struct timeval tv;
+    int r;
+
+    FD_ZERO(&set);
+    FD_SET(sock, &set);
+    tv.tv_sec = timeout_ms / 1000;
+    tv.tv_usec = (timeout_ms % 1000) * 1000;
+    r = select((int)sock + 1, NULL, &set, NULL, &tv);
+    if (r < 0)
+        return -1;
+    return r > 0 ? 1 : 0;
+}
+
+void platform_set_nonblocking(sock_t sock)
+{
+#ifdef _WIN32
+    u_long on = 1;
+
+    ioctlsocket(sock, FIONBIO, &on);
+#else
+    int flags = fcntl(sock, F_GETFL, 0);
+
+    if (flags != -1)
+        fcntl(sock, F_SETFL, flags | O_NONBLOCK);
+#endif
 }
 
 int platform_wait_readable2(sock_t a, sock_t b, int timeout_ms)

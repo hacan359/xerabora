@@ -58,6 +58,13 @@ int platform_wait_readable(sock_t sock, int timeout_ms);
    bitmask, 1 for the first, 2 for the second; 0 on timeout, -1 on error. */
 int platform_wait_readable2(sock_t a, sock_t b, int timeout_ms);
 
+/* Waits until the socket takes more data. Returns 1 when writable, 0 on
+   timeout, -1 on error. */
+int platform_wait_writable(sock_t sock, int timeout_ms);
+
+/* Makes send() and recv() on the socket return at once instead of waiting. */
+void platform_set_nonblocking(sock_t sock);
+
 /* Human-readable text for the last socket error. */
 const char *platform_sock_error(void);
 

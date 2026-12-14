@@ -1533,6 +1533,7 @@ void webui_serve(sock_t listener, rc_client_t *client)
             "Connection: keep-alive\r\n\r\n";
 
         send_all(c, head, (int)strlen(head));
+        platform_set_nonblocking(c);
         stream_add(c);
         g.dirty = 1; /* a fresh page needs the full layout first */
         webui_push(client);
@@ -1644,6 +1645,25 @@ void webui_serve(sock_t listener, rc_client_t *client)
 /* Server-sent events: one long-lived response written whenever the state
    moves; the browser reconnects by itself. Once per snapshot while a game
    runs. */
+/* A page that stops taking data, such as a phone with its screen off,
+   gets dropped instead of holding the client; the browser reconnects. */
+static int stream_send(sock_t s, const char *data, int len)
+{
+    int sent = 0, tries = 0;
+
+    while (sent < len) {
+        int n = (int)send(s, data + sent, len - sent, 0);
+
+        if (n > 0) {
+            sent += n;
+            continue;
+        }
+        if (++tries > 5 || platform_wait_writable(s, 50) != 1)
+            return 0;
+    }
+    return 1;
+}
+
 void webui_push(rc_client_t *client)
 {
     static time_t last_full;
@@ -1682,9 +1702,7 @@ void webui_push(rc_client_t *client)
 
             if (s == SOCK_INVALID)
                 continue;
-            if (send(s, head, n, 0) <= 0 ||
-                send(s, body, len, 0) <= 0 ||
-                send(s, "\n\n", 2, 0) <= 0) {
+            if (!stream_send(s, head, n) || !stream_send(s, body, len) || !stream_send(s, "\n\n", 2)) {
                 sock_close(s);
                 g_streams[i] = SOCK_INVALID;
             } else {
