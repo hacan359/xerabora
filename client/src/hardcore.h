@@ -17,9 +17,10 @@ int hardcore_wanted(void);
 void hardcore_set_wanted(int on);
 
 /* What the console sent with the running game: RA_MOD_* bits as two
-   hex digits and its proof, both NULL from a console that sends none.
+   hex digits, its proof and its version, all NULL from a console that
+   sends none.
    Returns 1 when the outcome changed. */
-int hardcore_console(const char *serial, const char *hash, const char *mods, const char *proof);
+int hardcore_console(const char *serial, const char *hash, const char *mods, const char *proof, const char *version);
 
 /* The console started a game: the earlier proof is dropped. */
 void hardcore_console_reset(void);
@@ -36,8 +37,8 @@ int hardcore_active(void);
 /* Why hardcore is not active: "", "build", "off", "console", "mods". */
 const char *hardcore_why(void);
 
-/* The third word of the User-Agent: the key's name when the console's
-   proof holds, "unofficial" otherwise. */
+/* The first word of the User-Agent: "<name>/<version>", the key's name
+   and the agent's version, when the console's proof holds; "" otherwise. */
 const char *hardcore_agent_word(void);
 
 #endif

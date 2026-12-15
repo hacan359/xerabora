@@ -205,7 +205,7 @@ mismatch means the snapshot changed mid-copy and is dropped.
 
 ## Which game is running
 
-    console -> PC   RAI1 <serial> <hash> [<mods> <proof>]
+    console -> PC   RAI1 <serial> <hash> [<mods> <proof> <version>]
 
 Once a second while a game runs, when its watch list carries a hash.
 The snapshot header names the game by serial only, and a serial does
@@ -218,12 +218,15 @@ restarts. The reference client still keeps the pairs of serial and hash
 from earlier checks in a `games` file; the file and the `--game` option
 are deprecated and go away in the next major version.
 
-`mods` and `proof` come from a release build of the agent. `mods`, two
-hex digits, is a bit per thing that changes the game: 01 memory
-patches, 02 a forced video mode. `proof` is the md5, 32 hex digits, of
-`<key>:<serial>:<hash>:<mods>`, where `key` is the build key the
-release client carries too. A client grants hardcore only to a proof
-that holds with `mods` 00.
+`mods`, `proof` and `version` come from a release build of the agent.
+`mods`, two hex digits, is a bit per thing that changes the game: 01
+memory patches, 02 a forced video mode. `version` is the agent's
+version: semantic, 24 characters at most of letters, digits, dots and
+hyphens. `proof` is the md5, 32 hex digits, of
+`<key>:<serial>:<hash>:<mods>:<version>`, where `key` is the build key
+the release client carries too. A client grants hardcore only to a
+proof that holds with `mods` 00. Since 2.6.0 the proof covers the
+version; an agent of 2.5.0 and a client of 2.6.0 do not match.
 
 ## Unlock notice
 

@@ -49,16 +49,17 @@ network.
 
 ## What RetroAchievements gets
 
-The name from the matched pair and the agent's version go into the
-client's User-Agent as the third word:
+The User-Agent of the client names the agent first, then the system,
+then the client. The agent's part is the name from the matched pair
+and the agent's version:
 
-    xerabora/<client version> (<system>) <name>/<agent version>
+    <name>/<agent version> (<system>) xerabora/<client version>
 
 | agent | User-Agent, the names are examples |
 |---|---|
-| a loader on a PlayStation 2 | `xerabora/2.5.0 (Windows) PS2loader/1.4.0` |
-| a plugin on a PSP | `xerabora/2.5.0 (Windows) PSPplugin/0.5.1-3f9c2ab` |
-| any agent without a key | `xerabora/2.5.0 (Windows) unofficial` |
+| a loader on a PlayStation 2 | `PS2loader/1.4.0 (Windows) xerabora/2.6.0` |
+| a plugin on a PSP | `PSPplugin/0.5.1-3f9c2ab (Windows) xerabora/2.6.0` |
+| any agent without a key | `xerabora/2.6.0 (Windows)` |
 
 ## When hardcore is on
 
@@ -89,8 +90,6 @@ switch), `console` (no proof, or no pair matches it), `mods`.
 
 - The client carries one pair today, for the project's own OPL agent.
   More than one pair is not built yet.
-- The agent's version is not sent yet: `RAI1` ends at `proof`, the
-  proof leaves the version out, and the third word is the name alone.
 - RetroAchievements has not approved that pair. Until it does, the
   server adds an "Unknown Emulator" warning to every set and counts
   each unlock as softcore, whatever mode the client is in.

@@ -264,16 +264,21 @@ static void on_event(const rc_client_event_t *event, rc_client_t *client)
     }
 }
 
-/* "xerabora/2.5.0 (Windows) <name>": the name RetroAchievements
-   identifies the client by, the system, and the build key's name when
-   the console's proof holds. */
+/* "<name>/<version> (Windows) xerabora/2.6.0" when the console's proof
+   holds: the agent, the system, the client. "xerabora/2.6.0 (Windows)"
+   otherwise. The log gets the agent masked. */
 static void set_user_agent(void)
 {
     const char *word = hardcore_agent_word();
 
-    snprintf(g_user_agent, sizeof(g_user_agent), "%s/%s (%s) %s", XERABORA_NAME, XERABORA_VERSION, XERABORA_OS, word);
-    snprintf(g_user_agent_shown, sizeof(g_user_agent_shown), "%s/%s (%s) %s", XERABORA_NAME, XERABORA_VERSION,
-             XERABORA_OS, strcmp(word, "unofficial") == 0 ? word : "***");
+    if (word[0] == '\0') {
+        snprintf(g_user_agent, sizeof(g_user_agent), "%s/%s (%s)", XERABORA_NAME, XERABORA_VERSION, XERABORA_OS);
+        snprintf(g_user_agent_shown, sizeof(g_user_agent_shown), "%s", g_user_agent);
+        return;
+    }
+    snprintf(g_user_agent, sizeof(g_user_agent), "%s (%s) %s/%s", word, XERABORA_OS, XERABORA_NAME, XERABORA_VERSION);
+    snprintf(g_user_agent_shown, sizeof(g_user_agent_shown), "*** (%s) %s/%s", XERABORA_OS, XERABORA_NAME,
+             XERABORA_VERSION);
 }
 
 static int g_hardcore_now = 0;

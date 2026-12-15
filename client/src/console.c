@@ -526,11 +526,19 @@ int console_serve(sock_t sock, const char *pkt, size_t len,
     if (strncmp(pkt, "RAI1 ", 5) == 0) {
         /* The running game's serial and the image hash its watch list
            was built for, once a second. */
-        char game[16] = "", image[40] = "", mods[8] = "", proof[40] = "";
-        int got = sscanf(pkt + 5, "%15s %39s %7s %39s", game, image, mods, proof);
+        char game[16] = "", image[40] = "", mods[8] = "", proof[40] = "", version[32] = "";
+        int got = sscanf(pkt + 5, "%15s %39s %7s %39s %31s", game, image, mods, proof, version);
 
         if (got >= 2) {
-            if (hardcore_console(game, image, got == 4 ? mods : NULL, got == 4 ? proof : NULL))
+            int full = got == 5;
+            static int fields;
+
+            if (got != fields) {
+                fields = got;
+                log_detail("RAI1 with %d fields", got);
+            }
+
+            if (hardcore_console(game, image, full ? mods : NULL, full ? proof : NULL, full ? version : NULL))
                 g_mode_dirty = 1;
             console_remember_game(game, image);
         }

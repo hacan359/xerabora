@@ -18,6 +18,7 @@ static int g_wanted = 0;
 static int g_seen = 0; /* the running game's proof has arrived */
 static int g_ok = 0;
 static int g_mods = 0;
+static char g_agent[56]; /* "<name>/<version>" while the proof holds */
 
 static void md5_hex(const char *a, const char *b, char out[33])
 {
@@ -65,22 +66,41 @@ void hardcore_set_wanted(int on)
     config_save_hardcore(g_wanted);
 }
 
-int hardcore_console(const char *serial, const char *hash, const char *mods, const char *proof)
+/* 1 for a version of 1 to 24 letters, digits, dots and hyphens. */
+static int version_ok(const char *v)
 {
+    size_t n = strlen(v);
+
+    return n >= 1 && n <= 24 && strspn(v, "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-") == n;
+}
+
+int hardcore_console(const char *serial, const char *hash, const char *mods, const char *proof, const char *version)
+{
+    char agent[sizeof(g_agent)] = "";
     int ok = 0, m = 0, changed;
 
-    if (hardcore_available() && mods != NULL && proof != NULL && strlen(mods) == 2) {
-        char text[128], want[33];
+    if (hardcore_available() && mods != NULL && proof != NULL && version != NULL && strlen(mods) == 2 &&
+        version_ok(version)) {
+        char text[160], want[33];
 
-        snprintf(text, sizeof(text), ":%s:%s:%s", serial, hash, mods);
+        snprintf(text, sizeof(text), ":%s:%s:%s:%s", serial, hash, mods, version);
         md5_hex(g_key, text, want);
         ok = strcmp(want, proof) == 0;
         m = (int)strtol(mods, NULL, 16);
+        if (ok)
+            snprintf(agent, sizeof(agent), "%s/%s", g_name, version);
     }
-    changed = !g_seen || ok != g_ok || m != g_mods;
+    changed = !g_seen || ok != g_ok || m != g_mods || strcmp(agent, g_agent) != 0;
+    if (changed && hardcore_available() && !ok) {
+        if (proof == NULL)
+            log_info("hardcore: the console sent no proof");
+        else
+            log_info("hardcore: the console's proof does not match, agent version %s", version != NULL ? version : "none");
+    }
     g_seen = 1;
     g_ok = ok;
     g_mods = m;
+    snprintf(g_agent, sizeof(g_agent), "%s", agent);
     return changed;
 }
 
@@ -89,6 +109,7 @@ void hardcore_console_reset(void)
     g_seen = 0;
     g_ok = 0;
     g_mods = 0;
+    g_agent[0] = '\0';
 }
 
 int hardcore_console_seen(void)
@@ -121,5 +142,5 @@ const char *hardcore_why(void)
 
 const char *hardcore_agent_word(void)
 {
-    return g_ok && g_name[0] != '\0' ? g_name : "unofficial";
+    return g_agent;
 }
