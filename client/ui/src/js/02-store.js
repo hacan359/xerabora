@@ -35,9 +35,10 @@ const S = {
   error: signal(''),
   liveSub: signal(loadPref('liveSub', 'ach')),   /* LIVE: 'ach', 'lb' or 'src' */
   achView: signal(loadPref('achView', 'list')),  /* 'list' or 'grid' */
+  gameView: signal(loadPref('gameView', 'comic')),  /* 'list', 'grid' or 'comic': the set on GAME */
   streamLayout: signal(urlOpt('layout', loadPref('streamLayout', 'column'))),  /* STREAM: 'column', 'a', 'b', 'c' or 'v' */
   streamAch: signal(urlOpt('ach', loadPref('streamAch', 'auto'))),          /* STREAM achievements: 'auto', 'list' or 'grid' */
-  theme: signal(new URLSearchParams(location.hash.slice(1)).get('theme') || loadPref('theme', 'neon')),  /* 'neon' or '8bit'; #theme= in the address sets it for this window */
+  theme: signal(new URLSearchParams(location.hash.slice(1)).get('theme') || loadPref('theme', 'comic')),  /* 'comic', 'neon' or '8bit'; #theme= in the address sets it for this window */
   upNext: signal(loadPref('upNext', 'open')),    /* 'open' or 'shut' */
   liveFilter: signal('all'),
   liveSort: signal(loadPref('liveSort', 'author')),

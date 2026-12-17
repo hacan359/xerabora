@@ -113,6 +113,23 @@ void platform_net_shutdown(void)
 #endif
 }
 
+unsigned long long platform_usec(void)
+{
+#ifdef _WIN32
+    LARGE_INTEGER now, freq;
+
+    QueryPerformanceCounter(&now);
+    QueryPerformanceFrequency(&freq);
+    return (unsigned long long)(now.QuadPart / freq.QuadPart) * 1000000ULL +
+           (unsigned long long)(now.QuadPart % freq.QuadPart) * 1000000ULL / (unsigned long long)freq.QuadPart;
+#else
+    struct timespec ts;
+
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (unsigned long long)ts.tv_sec * 1000000ULL + (unsigned long long)ts.tv_nsec / 1000ULL;
+#endif
+}
+
 void platform_sleep_ms(unsigned int ms)
 {
 #ifdef _WIN32

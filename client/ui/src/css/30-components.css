@@ -26,6 +26,13 @@
 .mini { height: 5px; border-radius: 999px; background: var(--bg-sunken); overflow: hidden; margin-top: 7px; }
 .mini i { display: block; height: 100%; background: var(--accent); transition: width 0.25s; }
 
+/* ---- The set as columns: one per achievement, lit when unlocked ---- */
+.towers { display: flex; align-items: flex-end; gap: 2px; height: 46px; margin-bottom: 8px; overflow: hidden; }
+.towers i { flex: 1 1 0; min-width: 1px; max-width: 14px; background: var(--line-strong); }
+.towers i.on { background: var(--accent); }
+.towers i.part { background: linear-gradient(to top, var(--accent) var(--p), var(--line-strong) var(--p)); }
+.row .m .sep { font-style: normal; }
+
 /* ---- Achievement rows ---- */
 .row {
   display: flex; align-items: center; gap: 14px;

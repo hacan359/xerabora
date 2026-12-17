@@ -90,6 +90,11 @@ static unsigned g_reads, g_resent;
 /* Why packets went again: a NACK from the console, or no ACK in time;
    and replies given up on. For the periodic line in the log. */
 static unsigned g_nacks, g_timeouts, g_failed;
+/* Read timing: the time inside replies, and the pauses of the console
+   between a reply and its next request when they are under CHAIN_US. */
+#define CHAIN_US 20000
+static unsigned long long g_reply_us, g_chain_us, g_reply_end;
+static unsigned g_chained;
 static struct platform_lock g_lock;
 static int g_lock_ready;
 
@@ -463,6 +468,7 @@ static void on_close(const unsigned char *m, int len)
 static void on_read(const unsigned char *m, int len, int blocks)
 {
     struct handle *h = len >= 12 ? handle_at((int32_t)get32(m + 4)) : NULL;
+    unsigned long long started;
     size_t want, got;
 
     if (h == NULL || h->f == NULL || (blocks && len < 16)) {
@@ -482,10 +488,17 @@ static void on_read(const unsigned char *m, int len, int blocks)
         if (want > MAX_READ)
             want = MAX_READ;
     }
+    started = platform_usec();
+    if (g_reply_end != 0 && started - g_reply_end < CHAIN_US) {
+        g_chain_us += started - g_reply_end;
+        g_chained++;
+    }
     got = fread(g_file, 1, want, h->f);
     g_bytes += got;
     g_reads++;
     send_result((int)got, g_file, (int)got);
+    g_reply_end = platform_usec();
+    g_reply_us += g_reply_end - started;
 }
 
 static void on_lseek(const unsigned char *m, int len)
@@ -625,23 +638,34 @@ static void on_data(const unsigned char *b, int n)
     }
 }
 
-/* Once a minute during transfers: throughput and what went again. */
-static void log_period(void)
+/* Once a minute during transfers, and at once when the console starts a
+   new session: throughput, what went again, and where the time went. */
+static void log_period(int now_too)
 {
     static time_t last;
-    static unsigned long long bytes0;
-    static unsigned reads0, resent0, nacks0, timeouts0, failed0;
+    static unsigned long long bytes0, reply0, chain0;
+    static unsigned reads0, resent0, nacks0, timeouts0, failed0, chained0;
     time_t now = time(NULL);
 
     if (last == 0)
         last = now;
-    if (now - last < 60)
+    if (!now_too && now - last < 60)
         return;
-    if (g_reads != reads0)
+    if (g_reads != reads0) {
+        unsigned reads = g_reads - reads0, chained = g_chained - chained0;
+
         log_info("udpfs: %lu KB/s, %u requests, %u packets resent (%u NACK, %u timeout), %u replies failed",
-                 (unsigned long)((g_bytes - bytes0) / 1024 / (unsigned long long)(now - last)), g_reads - reads0,
+                 (unsigned long)((g_bytes - bytes0) / 1024 / (unsigned long long)(now > last ? now - last : 1)), reads,
                  g_resent - resent0, g_nacks - nacks0, g_timeouts - timeouts0, g_failed - failed0);
+        log_info("udpfs: %lu KB in %lu ms of replies, %lu us a reply; %u requests came within %d ms of a reply, %lu us after it",
+                 (unsigned long)((g_bytes - bytes0) / 1024), (unsigned long)((g_reply_us - reply0) / 1000),
+                 (unsigned long)((g_reply_us - reply0) / reads), chained, CHAIN_US / 1000,
+                 (unsigned long)(chained > 0 ? (g_chain_us - chain0) / chained : 0));
+    }
     last = now;
+    reply0 = g_reply_us;
+    chain0 = g_chain_us;
+    chained0 = g_chained;
     bytes0 = g_bytes;
     reads0 = g_reads;
     resent0 = g_resent;
@@ -660,7 +684,7 @@ static void serve(void *arg)
         socklen_t fl = sizeof(from);
         int n;
 
-        log_period();
+        log_period(0);
 
         if (platform_wait_readable2(g_disc, g_data, 1000) <= 0)
             continue;
@@ -674,6 +698,8 @@ static void serve(void *arg)
                 unsigned char r[6];
 
                 /* A new console, or the same one after a restart. */
+                log_period(1);
+                g_reply_end = 0;
                 g_peer = from;
                 g_tx_seq = g_tx_acked = 0;
                 g_rx_expected = 0;

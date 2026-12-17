@@ -38,7 +38,9 @@ On LIVE and GAME you can filter the achievements (locked, unlocked,
 missable, progression) and sort them (the author's order, the usual
 path through the game, the time other players took, rarity). Press
 **FILTER** to open the choices. **LIST** and **GRID** switch between
-rows with text and badges alone.
+rows with text and badges alone. GAME has a third, **COMIC**: one panel
+per achievement, the badge as a drawing, the title as its caption, the
+points in the corner.
 
 The language menu is in the header: English, Brazilian Portuguese,
 Spanish and Russian. Each browser remembers its own choice.
@@ -80,10 +82,10 @@ Press **STREAM** in the header. You get one clean screen: the game,
 your count and points, and the achievements. Capture that window in
 OBS or keep it on a second monitor. **BACK TO TABS** returns.
 
-Pick the look on SETTINGS: NEON CLASSIC or 8-BIT.
+Pick the look on SETTINGS: COMIC, NEON CLASSIC or 8-BIT.
 
 <p align="center">
-  <img src="screenshots/stream.png" alt="STREAM in NEON CLASSIC as a list" width="400">
+  <img src="screenshots/stream.png" alt="STREAM in COMIC as a list" width="400">
   <img src="screenshots/stream-8bit.png" alt="STREAM in 8-BIT as a grid, with an unlock in the corner" width="400">
 </p>
 

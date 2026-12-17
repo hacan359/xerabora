@@ -42,6 +42,9 @@ void platform_net_shutdown(void);
 
 void platform_sleep_ms(unsigned int ms);
 
+/* Microseconds on a clock that only goes forward. */
+unsigned long long platform_usec(void);
+
 /* Directory for the credentials file, created if missing:
    %LOCALAPPDATA%\xerabora on Windows, $XDG_CONFIG_HOME/xerabora or
    ~/.config/xerabora elsewhere. Returns 0 on success. */

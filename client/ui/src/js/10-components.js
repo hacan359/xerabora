@@ -10,10 +10,6 @@ function Cell({ k, v, cls }) {
   return html`<div class="cell"><div class="k">${k}</div><div class=${'v ' + (cls || '')}>${v}</div></div>`;
 }
 
-function Bar({ value, thin }) {
-  return html`<div class=${'bar' + (thin ? ' thin' : '')}><i style=${{ width: pctClamp(value) + '%' }} /></div>`;
-}
-
 /* Softcore and hardcore progress, one bar each. `labels` adds the
    name and the count beside each bar. */
 function Bars({ awarded, hardcore, total, thin, labels }) {
@@ -23,6 +19,21 @@ function Bars({ awarded, hardcore, total, thin, labels }) {
     ${labels && html`<span class="n">${n} / ${total}</span>`}
   </div>`;
   return html`<div class="bars">${row('sc', t('SOFTCORE'), awarded || 0)}${row('hc', t('HARDCORE'), hardcore || 0)}</div>`;
+}
+
+/* The set as a row of columns, one per achievement in the order of
+   `list`: the height follows the points, a column is lit where `isDone`
+   returns true and filled from the bottom by `progress` (0 to 100). */
+function Towers({ list, isDone, progress }) {
+  const top = list.reduce((m, a) => Math.max(m, a.points || 0), 1);
+  const done = list.filter(isDone).length;
+  return html`<div class="towers" role="img" aria-label=${done + ' / ' + list.length}>
+    ${list.map(a => {
+      const on = isDone(a), p = !on && progress ? progress(a) : 0;
+      return html`<i key=${a.id} class=${on ? 'on' : p > 0 ? 'part' : ''} title=${a.title}
+        style=${{ height: Math.round(24 + 76 * Math.sqrt((a.points || 0) / top)) + '%', '--p': p + '%' }} />`;
+    })}
+  </div>`;
 }
 
 /* Measured progress of one achievement, read from its live signal. */
@@ -57,6 +68,7 @@ const ICONS = {
   'gem': 'M7 3h10l4 6-9 12L3 9zM3 9h18M9 9l3 12M15 9l-3 12',
   'rows': 'M4 6h16M4 12h16M4 18h16',
   'grid': 'M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z',
+  'panels': 'M4 4h9v7H4zM16 4h4v7h-4zM4 14h4v6H4zM11 14h9v6h-9z',
   'sliders': 'M4 7h10M18 7h2M14 5v4M4 17h4M12 17h8M8 15v4M4 12h16',
   'close': 'M6 6l12 12M18 6 6 18',
   'chevron': 'M6 9l6 6 6-6'
@@ -66,8 +78,8 @@ function Icon({ name }) {
 }
 
 /* The filter bar: a button that opens the drawer, the current filter
-   and order, LIST / GRID. */
-function ToolsBar({ filter, sort, view, onFilter, onSort, onView }) {
+   and order, one button per view in `views`. */
+function ToolsBar({ filter, sort, view, views, onFilter, onSort, onView }) {
   const [open, setOpen] = useState(false);
   const f = ACH_FILTERS.find(x => x[0] === filter) || ACH_FILTERS[0];
   const o = ACH_SORTS.find(x => x[0] === sort) || ACH_SORTS[0];
@@ -79,7 +91,7 @@ function ToolsBar({ filter, sort, view, onFilter, onSort, onView }) {
     <span class="cur" title=${tip(f)}><${Icon} name=${f[2]} /><span>${t(f[1])}</span></span>
     <span class="cur" title=${tip(o)}><${Icon} name=${o[2]} /><span>${t(o[1])}</span></span>
     <span class="sp"></span>
-    ${ACH_VIEWS.map(x => html`<button key=${x[0]} type="button" class=${'ichip sm' + (view === x[0] ? ' on' : '')}
+    ${views.map(x => html`<button key=${x[0]} type="button" class=${'ichip sm' + (view === x[0] ? ' on' : '')}
       title=${tip(x)} aria-label=${t(x[1])} onClick=${() => onView(x[0])}><${Icon} name=${x[2]} /></button>`)}
     ${open && html`<${Drawer} filter=${filter} sort=${sort} onFilter=${onFilter} onSort=${onSort} onClose=${() => setOpen(false)} />`}
   </div>`;
@@ -125,6 +137,29 @@ function AchRow({ a, state, big, right, below, mode, open, onClick }) {
   ${open && html`<${Comments} id=${a.id} />`}`;
 }
 
+/* Achievement panel of the COMIC view: the badge as the drawing, the
+   title as the caption, the points in the burst, the description and
+   `lead` under the drawing. */
+function AchPanel({ a, state, wide, lead, mode, open, onClick }) {
+  const locked = state !== 'done';
+  return html`<article class=${'frame ' + state + (wide ? ' wide' : '') + (mode ? ' m' + mode : '') + (open ? ' open' : '')} onClick=${onClick}>
+    <h3 class="cap">${a.title}</h3>
+    <span class="burst" title=${t('{points} pts', { points: a.points })}><b>${a.points}</b></span>
+    <div class="art">
+      <img src=${badgeUrl(a, locked)} alt="" loading="lazy" />
+    </div>
+    <div class="say">
+      <p>${a.description}</p>
+      ${lead}
+    </div>
+  </article>
+  ${open && html`<${Comments} id=${a.id} />`}`;
+}
+
+/* Whether a panel takes the full row: every seventh, and each worth 25
+   points or more. */
+function wideFrame(a, i) { return i % 7 === 0 || a.points >= 25; }
+
 /* The players' comments under an achievement row. */
 function Comments({ id }) {
   S.commentsTick.value;
@@ -152,11 +187,11 @@ function TypeTag({ a }) {
 
 /* Points and the tags after them, one line. */
 function Pts({ a, extra }) {
-  const parts = [html`<span class="gold">${t('{points} pts', { points: a.points })}</span>`];
+  const parts = [html`<span class="gold pts">${t('{points} pts', { points: a.points })}</span>`];
   const tag = achType(a);
   if (tag) parts.push(html`<${TypeTag} a=${a} />`);
   if (extra) parts.push(...(Array.isArray(extra) ? extra : [extra]));
-  return html`<span class="tag">${parts.map((p, i) => html`${i ? ' · ' : ''}${p}`)}</span>`;
+  return html`<span class="tag">${parts.map((p, i) => html`${i ? html`<i class="sep"> · </i>` : ''}${p}`)}</span>`;
 }
 
 function Btn({ children, onClick, primary, danger, sm, disabled, type, id }) {

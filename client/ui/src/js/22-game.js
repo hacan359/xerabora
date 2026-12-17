@@ -40,7 +40,7 @@ function GameTab() {
   if (!g) return html`<div class="tab"><${Loading} id=${id} /></div>`;
   if (g.error) return html`<div class="tab"><${Empty}>${t('could not reach the client')}<//></div>`;
 
-  const sort = S.gameSort.value, filter = S.gameFilter.value, view = S.achView.value;
+  const sort = S.gameSort.value, filter = S.gameFilter.value, view = S.gameView.value;
   const all = g.achievements || [];
   const list = sortAchievements(filterAchievements(all, filter, a => !!a.earned), sort);
   const est = setEstimates(all, a => a.median || 0);
@@ -59,6 +59,7 @@ function GameTab() {
           ${rank > 0 && html` · <span class="gold">${t('rank #{n}', { n: rank.toLocaleString() })}</span>`}
           ${est.full > 0 && html` · <span class="acc">${est.beaten > 0 && t('beaten ~{time}', { time: medianText(est.beaten) }) + ' · '}${t('full set ~{time}', { time: medianText(est.full) })}</span> <span class="mute">${t('by median unlocks')}</span>`}
         </div>
+        <${Towers} list=${all} isDone=${a => !!a.earned} />
         <${Bars} labels awarded=${g.awarded} hardcore=${lib ? lib.hardcore : 0} total=${g.total} />
         <div class="sub">
           ${localFor(id) && html`<${StartBtn} rel=${localFor(id).rel} />`}
@@ -68,10 +69,16 @@ function GameTab() {
       </div>
     </div>
     <${Family} g=${g} />
-    <${ToolsBar} filter=${filter} sort=${sort} view=${view}
-      onFilter=${k => { S.gameFilter.value = k; }} onSort=${k => { S.gameSort.value = k; }} onView=${k => setPref('achView', k)} />
+    <${ToolsBar} filter=${filter} sort=${sort} view=${view} views=${GAME_VIEWS}
+      onFilter=${k => { S.gameFilter.value = k; }} onSort=${k => { S.gameSort.value = k; }} onView=${k => setPref('gameView', k)} />
     ${view === 'grid'
       ? html`<div class="tiles">${list.map(a => html`<${GameTile} key=${a.id} a=${a} />`)}</div>`
+      : view === 'comic'
+      ? html`<div class="frames">${list.map((a, i) => html`<${AchPanel} key=${a.id} a=${a} wide=${wideFrame(a, i)}
+          state=${a.earned ? 'done' : 'locked'} mode=${a.earned ? a.mode : 0}
+          open=${S.openAch.value === a.id} onClick=${() => toggleAch(a.id)}
+          lead=${a.earned ? html`<em class="ok">${a.earned.slice(0, 10)} · <${ModeTag} a=${a} /></em>`
+            : achType(a) === 'missable' ? html`<em class="warn">${t('missable')}</em>` : null} />`)}</div>`
       : list.map(a => html`<${AchRow} key=${a.id} a=${a} state=${a.earned ? 'done' : 'locked'} mode=${a.earned ? a.mode : 0}
       open=${S.openAch.value === a.id} onClick=${() => toggleAch(a.id)}
       right=${html`<${Fragment}>

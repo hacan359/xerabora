@@ -168,7 +168,7 @@ function LiveHead({ s, list, done, ptsDone, ptsAll, icon }) {
     <${Cover} src=${icon ? MEDIA + icon : ''} />
     <div class="body">
       <h1>${s.game.title || s.game.serial}</h1>
-      <${Bar} value=${pct(done, list.length)} />
+      <${Towers} list=${list} isDone=${a => a.state === 2} progress=${a => liveVal(a.id).value.p} />
       <div class="sub">
         <${SourceTag} s=${s} />
         <span>${s.game.checked_only ? t('from an image check, not from a running game') : (s.game.serial || s.game.console || '')}</span>
@@ -328,7 +328,7 @@ function AchBlock({ s, m }) {
   const row = a => html`<${LiveRow} key=${a.id} a=${a} med=${medOf(a)} missed=${missed.has(a.id)} hidden=${hidden.has(a.id)} lm=${lmeta} />`;
 
   return html`<${Fragment}>
-    <${ToolsBar} filter=${filter} sort=${sort} view=${view}
+    <${ToolsBar} filter=${filter} sort=${sort} view=${view} views=${ACH_VIEWS}
       onFilter=${k => { S.liveFilter.value = k; }} onSort=${k => setPref('liveSort', k)} onView=${k => setPref('achView', k)} />
     ${ahead}
     ${showAll && html`<${Eyebrow} count=${done + ' / ' + list.length}>${t('ALL ACHIEVEMENTS')}<//>`}

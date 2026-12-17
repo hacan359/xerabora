@@ -106,7 +106,7 @@ window.addEventListener('unhandledrejection', e => showError(e.reason));
 /* data-mode on <html>: the accent and the washes follow it in CSS.
    data-theme: the palette, the fonts and the shapes. */
 effect(() => { document.documentElement.dataset.mode = mode.value; });
-effect(() => { document.documentElement.dataset.theme = THEMES.some(([k]) => k === S.theme.value) ? S.theme.value : 'neon'; });
+effect(() => { document.documentElement.dataset.theme = THEMES.some(([k]) => k === S.theme.value) ? S.theme.value : 'comic'; });
 window.addEventListener('popstate', () => { S.view.value = viewFromPath(location.pathname); });
 
 /* #tab=boards opens straight on a tab; #game=5761 opens that game's card. */

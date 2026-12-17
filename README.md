@@ -140,11 +140,11 @@ Tabs, settings, sounds and command-line options:
 ## For streaming
 
 Press **STREAM** in the header and capture the window in OBS. You get
-the game, your count and points, and the achievements, in one of two
-looks: NEON CLASSIC or 8-BIT.
+the game, your count and points, and the achievements, in one of three
+looks: COMIC, NEON CLASSIC or 8-BIT.
 
 <p align="center">
-  <img src="docs/screenshots/stream.png" alt="STREAM in NEON CLASSIC as a list" width="400">
+  <img src="docs/screenshots/stream.png" alt="STREAM in COMIC as a list" width="400">
   <img src="docs/screenshots/stream-8bit.png" alt="STREAM in 8-BIT as a grid, with an unlock in the corner" width="400">
 </p>
 

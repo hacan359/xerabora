@@ -1,0 +1,27 @@
+/* ---- Achievement panels: the COMIC view --------------------------------
+   The badge fills the drawing under a dot screen; the title is the
+   caption box in the corner, the points sit in the burst. */
+.frames { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); grid-auto-flow: dense; gap: 16px; margin: 6px 0 18px; }
+.frames .comments { grid-column: 1 / -1; }
+.frame { position: relative; display: flex; flex-direction: column; min-width: 0; cursor: pointer; background: var(--bg-raised); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); }
+.frame.wide { grid-column: span 2; flex-direction: row; }
+.frame .art { position: relative; aspect-ratio: 1; overflow: hidden; background: var(--bg-sunken); border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+.frame.wide .art { flex: none; width: 46%; border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+.frame .art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.frame .art::after { content: ""; position: absolute; inset: 0; background: radial-gradient(rgba(0, 0, 0, 0.42) 1.1px, transparent 1.5px) 0 0 / 5px 5px; mix-blend-mode: multiply; }
+.frame.locked .art img { filter: grayscale(1) contrast(0.85); opacity: 0.75; }
+.frame .cap { position: absolute; left: -1px; top: -1px; z-index: 2; max-width: 80%; margin: 0; padding: 5px 9px; background: var(--accent); color: var(--accent-ink); border-radius: var(--radius-sm) 0 var(--radius-xs) 0; font: 700 13px/1.15 var(--font-display); letter-spacing: 0.03em; text-transform: uppercase; overflow-wrap: anywhere; }
+.frame.locked .cap { background: var(--bg-hover); color: var(--ink); }
+.frame .burst { position: absolute; right: -9px; top: -11px; z-index: 3; width: 48px; height: 48px; display: grid; place-items: center; background: var(--bg-sunken); clip-path: polygon(50.0% 0.0%, 59.3% 15.2%, 75.0% 6.7%, 75.5% 24.5%, 93.3% 25.0%, 84.8% 40.7%, 100.0% 50.0%, 84.8% 59.3%, 93.3% 75.0%, 75.5% 75.5%, 75.0% 93.3%, 59.3% 84.8%, 50.0% 100.0%, 40.7% 84.8%, 25.0% 93.3%, 24.5% 75.5%, 6.7% 75.0%, 15.2% 59.3%, 0.0% 50.0%, 15.2% 40.7%, 6.7% 25.0%, 24.5% 24.5%, 25.0% 6.7%, 40.7% 15.2%); transform: rotate(8deg); }
+.frame .burst b { width: 42px; height: 42px; display: grid; place-items: center; background: var(--gold); color: var(--accent-ink); clip-path: inherit; font: 700 15px/1 var(--font-display); }
+.frame.locked .burst b { background: var(--bg-hover); color: var(--ink); }
+.frame .say { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 9px 10px 10px; border-top: 1px solid var(--line-strong); font-size: 13px; line-height: 1.3; color: var(--ink-soft); }
+.frame.wide .say { border-top: 0; border-left: 1px solid var(--line-strong); padding: 38px 14px 14px; font-size: 15px; }
+.frame .say p { margin: 0; overflow-wrap: anywhere; }
+.frame .say em { font-style: normal; font-weight: 600; }
+.frame.done.m1 { border-color: var(--blue); }
+.frame.done.m2, .frame.done.m3 { border-color: var(--gold); }
+@container page (max-width: 560px) {
+  .frames { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .frame.wide .say { padding-left: 10px; padding-right: 10px; font-size: 14px; }
+}

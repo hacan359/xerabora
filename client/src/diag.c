@@ -462,7 +462,7 @@ static void print_history(FILE *f)
         return;
     }
 
-    fprintf(f, "  %u snapshots, #%u to #%u, %ld seconds\n", g_used, g_frames[frame_slot(0)].seq,
+    fprintf(f, "  %u snapshots, #%u to #%u, received in %ld seconds\n", g_used, g_frames[frame_slot(0)].seq,
             g_frames[frame_slot(g_used - 1)].seq,
             (long)(g_frames[frame_slot(g_used - 1)].at - g_frames[frame_slot(0)].at));
 
@@ -651,7 +651,7 @@ int diag_save(rc_client_t *client, char *path, size_t size)
 {
     if (save_report(client, path, size, "report", "saved from the page") != 0)
         return -1;
-    log_info("the last minute saved to %s", path);
+    log_info("the last %u snapshots saved to %s", g_used, path);
     return 0;
 }
 
@@ -667,7 +667,7 @@ static void auto_write(void)
     if (save_report(g_auto_client, path, sizeof(path), "auto", why) != 0)
         return;
     g_auto_written++;
-    log_info("suspicious unlock (%s); the last minute saved to %s", reasons, path);
+    log_info("suspicious unlock (%s); the last %u snapshots saved to %s", reasons, g_used, path);
 }
 
 static void auto_reason(const char *text)

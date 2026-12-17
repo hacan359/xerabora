@@ -10,7 +10,7 @@ const REMOTE = !['127.0.0.1', 'localhost', '::1', '[::1]'].includes(location.hos
 const TABS = ['live', 'library', 'game', 'boards', 'pad', 'settings'];
 
 /* The looks, chosen on SETTINGS and kept in this browser. */
-const THEMES = [['neon', 'NEON CLASSIC'], ['8bit', '8-BIT']];
+const THEMES = [['comic', 'COMIC'], ['neon', 'NEON CLASSIC'], ['8bit', '8-BIT']];
 
 /* The page's views, one per address: the tabs at /, the stream screen
    at /stream. */
@@ -138,6 +138,9 @@ const ACH_SORTS = [
 const ACH_VIEWS = [
   ['list', 'LIST', 'rows', 'one row per achievement, with the words'],
   ['grid', 'GRID', 'grid', 'badges only, the way the site shows a set']];
+/* GAME has one more: the set as a comic page. */
+const GAME_VIEWS = [...ACH_VIEWS,
+  ['comic', 'COMIC', 'panels', 'one panel per achievement: the badge as a drawing, the words under it']];
 
 /* Keeps the rows that match the filter; `done(a)` tells an unlocked row. */
 function filterAchievements(list, filter, done) {

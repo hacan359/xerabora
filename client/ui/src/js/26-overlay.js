@@ -69,7 +69,7 @@ function ovBox(r) { return { left: r[0] + 'px', top: r[1] + 'px', width: r[2] + 
    the rule over the status line. */
 function OvShell({ L }) {
   const [W, H] = L.size;
-  const r = S.theme.value === '8bit' ? 0 : 10;
+  const r = S.theme.value === 'neon' ? 10 : 0;
   const holes = OV_HOLES.map(([k]) => L[k]).filter(Boolean);
   const d = `M0 0H${W}V${H}H0Z` + holes.map(b => ovRect(b, r)).join('');
   return html`<svg class="ov-shell" viewBox=${`0 0 ${W} ${H}`} aria-hidden="true">

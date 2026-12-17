@@ -1,0 +1,53 @@
+/* ---- Theme: neon ---------------------------------------------------------
+   The dark look. Lists are lines, not boxes; an unlocked row is bright
+   and a locked one dim; the set stands as lit columns over the game. */
+:root[data-theme="neon"] { --font-mono: var(--font-body); --wash-gold: 0; }
+:root[data-theme="neon"][data-mode="console"] { --wash-gold: 0.45; }
+:root[data-theme="neon"] .num, :root[data-theme="neon"] .cell .v, :root[data-theme="neon"] .row .m,
+:root[data-theme="neon"] .prog .n, :root[data-theme="neon"] .status .counters { font-variant-numeric: tabular-nums; }
+
+/* Labels: larger, without the wide spacing. */
+:root[data-theme="neon"] .eyebrow { font-size: 13px; letter-spacing: 0.06em; color: var(--ink-soft); margin-top: 28px; }
+:root[data-theme="neon"] .cell .k, :root[data-theme="neon"] .prog .k, :root[data-theme="neon"] .dhead,
+:root[data-theme="neon"] .set label, :root[data-theme="neon"] .tbar .cur, :root[data-theme="neon"] .toast .k { font-size: 12px; letter-spacing: 0.05em; }
+:root[data-theme="neon"] .chip, :root[data-theme="neon"] .btn, :root[data-theme="neon"] .ichip,
+:root[data-theme="neon"] .dkey .l, :root[data-theme="neon"] .modesw, :root[data-theme="neon"] .pane .head .k,
+:root[data-theme="neon"] nav.tabs button { font-size: 13px; letter-spacing: 0.04em; }
+:root[data-theme="neon"] .chip.sm, :root[data-theme="neon"] .btn.sm, :root[data-theme="neon"] .award, :root[data-theme="neon"] .mode { font-size: 11.5px; letter-spacing: 0.04em; }
+:root[data-theme="neon"] .prog .k { width: 84px; }
+
+/* Stat tiles: a figure under its label, a rule on the left, no box. */
+:root[data-theme="neon"] .stats { gap: 6px 22px; margin-bottom: 18px; }
+:root[data-theme="neon"] .cell { background: none; border: 0; border-left: 2px solid var(--line-strong); border-radius: 0; padding: 2px 0 2px 12px; }
+:root[data-theme="neon"] .cell .v { font: 600 21px/1.2 var(--font-display); color: var(--white); }
+
+/* Rows: a line under each, no box. Unlocked is bright, locked is dim,
+   one that counts has the accent on its left edge. */
+:root[data-theme="neon"] .row { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; margin: 0; padding: 12px 6px; }
+:root[data-theme="neon"] .row.done { background: none; }
+:root[data-theme="neon"] .row.done .t { color: var(--white); }
+:root[data-theme="neon"] .row.locked .t, :root[data-theme="neon"] .row.na .t { color: var(--ink-soft); font-weight: 600; }
+:root[data-theme="neon"] .row.locked .d, :root[data-theme="neon"] .row.na .d { color: var(--ink-mute); }
+:root[data-theme="neon"] .row.na { border-bottom-style: dashed; }
+:root[data-theme="neon"] .row.near { box-shadow: inset 3px 0 0 var(--accent); padding-left: 14px; background: linear-gradient(90deg, var(--accent-soft), transparent 40%); }
+:root[data-theme="neon"] .row.clickable:hover { background: var(--bg-raised); }
+:root[data-theme="neon"] .row .badge { border-radius: 6px; }
+:root[data-theme="neon"] .row.na .badge, :root[data-theme="neon"] .row.locked .badge { filter: grayscale(1) brightness(0.6); }
+:root[data-theme="neon"] .row .m { font-size: 13px; line-height: 1.45; }
+:root[data-theme="neon"] .row .m .lead { font: 600 15px/1.3 var(--font-display); }
+:root[data-theme="neon"] .row .m .tag { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 0 10px; }
+:root[data-theme="neon"] .row .m .sep { display: none; }
+:root[data-theme="neon"] .row .m .pts { font: 700 15px/1.3 var(--font-display); }
+:root[data-theme="neon"] .comments { border-radius: 0; }
+@container page (max-width: 560px) { :root[data-theme="neon"] .row .m .tag { justify-content: flex-start; } }
+
+/* The columns: lit ones glow like the towers of the console's start screen. */
+:root[data-theme="neon"] .towers { height: 54px; gap: 3px; padding-top: 8px; overflow: visible; }
+:root[data-theme="neon"] .towers i { background: linear-gradient(to top, rgba(44, 60, 98, 0.35), var(--line-strong)); }
+:root[data-theme="neon"] .towers i.on { background: linear-gradient(to top, var(--accent), #E6EFFF); box-shadow: 0 0 12px var(--accent-glow), 0 -6px 14px -4px var(--accent-glow); }
+:root[data-theme="neon"] .towers i.part { background: linear-gradient(to top, var(--accent) var(--p), var(--line-strong) var(--p)); }
+
+/* Library cards and panes: a quieter edge. */
+:root[data-theme="neon"] .card, :root[data-theme="neon"] .pane { border-color: transparent; background: var(--bg-raised); }
+:root[data-theme="neon"] .card:hover { border-color: var(--accent-line); }
+@media (max-width: 720px) { :root[data-theme="neon"] nav.tabs button { font-size: 11px; letter-spacing: 0.03em; } }
