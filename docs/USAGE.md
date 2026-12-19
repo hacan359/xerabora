@@ -13,7 +13,7 @@ what to press, and what each message on the TV means.
 1. A PS2 that already runs Open PS2 Loader (FMCB, FHDB or similar).
 2. A network connection on the PS2: the Network Adapter on a fat
    console, the built-in port on a slim. Set it up once in OPL,
-   **Settings → Network settings**. DHCP is fine.
+   **Settings → Network Settings**. DHCP is fine.
 3. A computer or an Android phone on the same home network.
 4. A [RetroAchievements](https://retroachievements.org) account.
 5. Your games:
@@ -85,7 +85,7 @@ Use it when you want to know whether the console reaches the client.
 |---|---|
 | `PC client found at 192.168.1.87 xerabora/2.4.0` | Nothing. The connection works. |
 | `No PC client answered within 3 seconds` | Start the client. Allow inbound UDP 18194 in the computer's firewall. |
-| `The console could not open a network socket` | Check the cable and OPL's Network settings. |
+| `The console could not open a network socket` | Check the cable and OPL's Network Settings. |
 
 ### RA: check game support
 
@@ -204,7 +204,7 @@ limits: [CLIENT](CLIENT.md#games-from-the-pc-experimental).
 
 ## Running from USB only (no share)
 
-You need no network share. Set up **Network settings** in OPL once so
+You need no network share. Set up **Network Settings** in OPL once so
 the console has an address, and keep everything on the stick.
 
 ## Console behind a router
@@ -214,9 +214,9 @@ cannot find the client by itself. A PS2 behind a Raspberry Pi that
 shares its Wi-Fi is the usual case. Give the console the computer's
 address:
 
-1. In OPL open **Settings → Network settings**.
+1. In OPL open **Settings → Network Settings**.
 2. Set **RA client IP** to the computer's address.
-3. Press **OK**, then **Save changes**.
+3. Press **OK**, then **Save Changes**.
 4. Run **RA: test PC connection**.
 
 You need no port forwarding on the router.

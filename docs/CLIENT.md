@@ -98,8 +98,8 @@ Press buttons on the **PAD** tab and the console takes them as a
 DualShock 2 in port 1, in OPL's menu and in the game. The picture stays
 on the TV.
 
-Turn it on in OPL first: **Network settings** → **RA network gamepad
-(experimental)** → On, then **Save changes**.
+Turn it on in OPL first: **Network Settings** → **RA network gamepad
+(experimental)** → On, then **Save Changes**.
 
 <p align="center">
   <img src="screenshots/pad.png" alt="PAD: a DualShock 2 on the page" width="720">
@@ -135,8 +135,8 @@ The client serves a folder of PS2 disc images to the console, and you
 start a game from the page. The image goes to the console over the
 network instead of from a USB stick.
 
-1. In OPL: **Network settings** → **RA games from the PC
-   (experimental)** → On, then **Save changes**. The console needs a
+1. In OPL: **Network Settings** → **RA games from the PC
+   (experimental)** → On, then **Save Changes**. The console needs a
    network cable; the computer can be on Wi-Fi.
 2. On **SETTINGS**, under **GAMES ON THIS PC**, set the folder with
    your `.iso` images. The client hashes each image once and matches it
@@ -198,14 +198,41 @@ Finder's right-click menu, or run
 | Option | What it does |
 |---|---|
 | `--console` | Opens a console window with the log (Windows). |
-| `--logout` | Forgets the saved login. |
 | `--no-sound` | Turns the sounds off. |
 | `--port N` | Uses another UDP port instead of 18194. |
+| `--ui-port N` | Serves the page on another port instead of 18280. |
+| `--no-ui` | Runs without the page. |
 | `--server` | Keeps the client running with no page open, for a home server. |
-| `--bind 0.0.0.0` | Opens the page to the network for this run, for a computer with no browser. Sign in with `--user` and `--api-key`. |
+| `--bind 0.0.0.0` | Opens the page to the network for this run, for a computer with no browser. `0.0.0.0` means every network; one address of the computer limits it to that one. |
+| `--user NAME` | Signs in as NAME and saves the login. The password comes from `--password`, the `XERABORA_PASSWORD` variable or a prompt. |
+| `--password PASS` | The password for `--user`. Other programs on the computer can see it; in a script use `XERABORA_PASSWORD`. |
 | `--obs DIR` | Writes labels and `data.json` for OBS. |
-| `--games DIR` | Serves the disc images in this folder to the console. |
+| `--games DIR` | Serves the disc images in this folder to the console and saves the folder for the next starts. |
 | `--game SERIAL=HASH` | Deprecated, goes away in the next major version. The console sends the image hash itself. |
+
+These do one thing and exit:
+
+| Option | What it does |
+|---|---|
+| `--api-key KEY` | Saves the Web API key. |
+| `--logout` | Deletes the saved login. |
+| `--library` | Prints your library from the Web API. |
+| `--recent` | Prints your recent unlocks. |
+| `--achievements ID` | Prints the achievements of game ID. |
+| `--leaderboards ID` | Prints the leaderboards of game ID. |
+| `--hashes ID` | Prints the image hashes RetroAchievements lists for game ID. |
+| `--help` | Prints every option. |
+
+On a computer with no browser, sign in once and save the key, then
+start the client with the page open to the network:
+
+```
+xerabora --api-key KEY
+xerabora --user NAME --bind 0.0.0.0 --server
+```
+
+Options for working on the client are in
+[DEVELOPMENT](DEVELOPMENT.md#options-for-development).
 
 `#tab=live`, `#lang=es` or `#theme=8bit` at the end of the page address
 opens one window on that tab, in that language or in that look.

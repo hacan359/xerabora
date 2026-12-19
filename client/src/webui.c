@@ -1345,6 +1345,23 @@ static int serve_settings(sock_t c, const char *req, const char *body, rc_client
         return 1;
     }
 
+    if (strncmp(req, "POST /udpfs/window", 18) == 0) {
+        char f[16];
+
+        form_field(body, "n", f, sizeof(f));
+        if (f[0] != '\0')
+            udpfs_set_window(atoi(f));
+        n = snprintf(out, sizeof(out), "{\"ok\":true,\"window\":%d}", udpfs_window());
+        respond(c, "application/json; charset=utf-8", out, n);
+        return 1;
+    }
+
+    if (strncmp(req, "POST /udpfs/flush", 17) == 0) {
+        udpfs_flush_stats();
+        respond(c, "application/json; charset=utf-8", "{\"ok\":true}", 11);
+        return 1;
+    }
+
     if (strncmp(req, "POST /reset", 11) == 0) {
         int sent = console_send_reset();
 

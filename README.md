@@ -153,8 +153,8 @@ looks: COMIC, NEON CLASSIC or 8-BIT.
 Press buttons on the **PAD** tab and the console takes them as a
 DualShock 2 in port 1, in OPL's menu and in the game. Use a gamepad
 connected to the PC or the phone, the keyboard, or the drawing itself.
-Turn it on in OPL first: **Network settings** → **RA network gamepad
-(experimental)** → On, then **Save changes**. Games started from an SMB
+Turn it on in OPL first: **Network Settings** → **RA network gamepad
+(experimental)** → On, then **Save Changes**. Games started from an SMB
 share do not get it. Limits and fixes:
 [docs/CLIENT.md](docs/CLIENT.md#a-gamepad-over-the-network-experimental).
 
@@ -168,8 +168,8 @@ Keep your `.iso` images in a folder on the computer and start them
 from the client. The client sends the image to the console over the
 network cable, and achievements work as usual.
 
-1. In OPL: **Network settings** → **RA games from the PC
-   (experimental)** → On, then **Save changes**.
+1. In OPL: **Network Settings** → **RA games from the PC
+   (experimental)** → On, then **Save Changes**.
 2. In the client: **SETTINGS** → **GAMES ON THIS PC**, set the folder.
 3. **LIBRARY** → **ON THIS PC** lists the images. With OPL's menu on
    the TV, press **START** on a game.
@@ -186,7 +186,8 @@ Limits and fixes:
   nothing about the PS2, so an agent for another console can speak the
   same protocol.
 - What the client's page gets from the client:
-  [docs/STATE.md](docs/STATE.md).
+  [docs/STATE.md](docs/STATE.md), and every request it sends:
+  [docs/API.md](docs/API.md).
 - Hardcore, for authors of agents:
   [docs/HARDCORE.md](docs/HARDCORE.md).
 

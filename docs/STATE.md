@@ -7,7 +7,8 @@ Everything on the client's page comes from one request:
 The answer is one JSON object, UTF-8, built at the moment of the
 request. The port is 18280, or the next free one; the client's log
 names it. The address answers on the same computer only. With OTHER
-DEVICES on, it also answers in the local network.
+DEVICES on, it also answers in the local network. The other requests
+are in [API](API.md).
 
 ## The object
 

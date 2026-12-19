@@ -38,6 +38,21 @@ JDK 21, the Android SDK and the NDK installed. How it hooks into the
 client, and how releases are signed, is in
 [`android/DEVELOPMENT.md`](../android/DEVELOPMENT.md).
 
+### Options for development
+
+| Option | What it does |
+|---|---|
+| `--ui-file PATH` | Serves the page from this file instead of the built-in copy. |
+| `--ui-only` | Serves the page and nothing else: no console, no login. |
+| `--trace` | Logs every request to the RetroAchievements server and every rcheevos message. |
+| `--dry-run` | Logs unlocks and leaderboard entries instead of sending them. |
+| `--test-unlock` | Sends the console an unlock notice every 20 s, for runs on the bench. |
+| `--survey HASH` | Loads the set of this image hash, prints what its watch list needs with no limit, and exits. |
+| `--survey-console N` | The same for every game of console N (PS2 is 21) with at least `--min-ach` achievements, one line each. |
+| `--min-ach N` | The floor for `--survey-console`, 60 by default. |
+| `--badge FILE` | Sends an 8 KB 64x64 PSMCT16 badge to the console; the experiment in `PROTOCOL.md`. |
+| `--window` | Opens the client in its own window; only in a `make windows-gui` build. |
+
 Both the OPL fork and rcheevos are git submodules. Clone with
 `--recurse-submodules`, or run `git submodule update --init --recursive`
 after cloning. Building the client needs only `third_party/rcheevos`; the

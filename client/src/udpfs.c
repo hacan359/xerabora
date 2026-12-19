@@ -27,13 +27,14 @@
 #define DF_ACK         1
 #define DF_FIN         2
 #define MAX_PAYLOAD    1408
-#define SEND_WINDOW    8
+#define SEND_WINDOW    8  /* packets ahead of the last confirmed one, by default */
+#define WINDOW_MAX     60
 #define ACK_WAIT_MS    100
 #define ACK_TRIES      20
 #define MAX_HANDLES    16
 #define MAX_READ       (64 * 1024)
 #define SECTOR         512
-#define TX_KEEP        16
+#define TX_KEEP        64 /* sent packets kept for a resend, more than WINDOW_MAX */
 
 #define MSG_OPEN_REQ      0x10
 #define MSG_OPEN_REPLY    0x11
@@ -81,6 +82,8 @@ static sock_t g_disc = SOCK_INVALID, g_data = SOCK_INVALID;
 static struct sockaddr_in g_peer;
 static unsigned g_tx_seq, g_tx_acked, g_rx_expected;
 static struct sent g_sent[TX_KEEP];
+static volatile int g_window = SEND_WINDOW;
+static volatile int g_flush;
 static int g_sent_count;
 static struct handle g_handle[MAX_HANDLES];
 static unsigned char g_file[MAX_READ];
@@ -95,6 +98,11 @@ static unsigned g_nacks, g_timeouts, g_failed;
 #define CHAIN_US 20000
 static unsigned long long g_reply_us, g_chain_us, g_reply_end;
 static unsigned g_chained;
+/* One session, from a discovery to the next: when it began, its first
+   request and last reply, and the disc sectors of both. */
+static unsigned long long g_sess_start, g_sess_first, g_sess_last;
+static unsigned long g_sess_first_lsn, g_sess_last_lsn;
+static unsigned g_sess_reads;
 static struct platform_lock g_lock;
 static int g_lock_ready;
 
@@ -277,7 +285,7 @@ static int send_reply(const unsigned char *hdr, int hdr_len, const unsigned char
         int room = off == 0 && hdr_len > 0 && best > MAX_PAYLOAD - hdr_len ? MAX_PAYLOAD - hdr_len : best;
         int take = len - off < room ? len - off : room;
 
-        for (tries = 0; in_flight() >= SEND_WINDOW; tries++) {
+        for (tries = 0; in_flight() >= g_window; tries++) {
             unsigned before = g_tx_acked;
 
             if (!wait_ack(0x1000, ACK_WAIT_MS) && g_sent_count > 0) {
@@ -469,6 +477,7 @@ static void on_read(const unsigned char *m, int len, int blocks)
 {
     struct handle *h = len >= 12 ? handle_at((int32_t)get32(m + 4)) : NULL;
     unsigned long long started;
+    unsigned long lsn = 0;
     size_t want, got;
 
     if (h == NULL || h->f == NULL || (blocks && len < 16)) {
@@ -479,6 +488,7 @@ static void on_read(const unsigned char *m, int len, int blocks)
         uint64_t sector = (uint64_t)get32(m + 8) | ((uint64_t)get32(m + 12) << 32);
 
         want = (size_t)(m[2] | (m[3] << 8)) * SECTOR;
+        lsn = (unsigned long)(sector * SECTOR / 2048);
         if (want > MAX_READ || fseek64(h->f, (long long)(sector * SECTOR), SEEK_SET) != 0) {
             send_result(-E_INVAL, NULL, 0);
             return;
@@ -499,6 +509,30 @@ static void on_read(const unsigned char *m, int len, int blocks)
     send_result((int)got, g_file, (int)got);
     g_reply_end = platform_usec();
     g_reply_us += g_reply_end - started;
+    if (g_sess_reads++ == 0) {
+        g_sess_first = started;
+        g_sess_first_lsn = lsn;
+    }
+    g_sess_last = g_reply_end;
+    g_sess_last_lsn = lsn;
+}
+
+/* One line for the session so far: its length, and where its first
+   request and last reply fall in it. */
+static void log_session(void)
+{
+    unsigned long long now = platform_usec();
+
+    if (g_sess_start == 0)
+        return;
+    if (g_sess_reads == 0) {
+        log_info("udpfs: session of %lu ms, no requests", (unsigned long)((now - g_sess_start) / 1000));
+        return;
+    }
+    log_info("udpfs: session of %lu ms, %u requests: the first %lu ms in at sector %lu, the last reply %lu ms in at sector %lu",
+             (unsigned long)((now - g_sess_start) / 1000), g_sess_reads,
+             (unsigned long)((g_sess_first - g_sess_start) / 1000), g_sess_first_lsn,
+             (unsigned long)((g_sess_last - g_sess_start) / 1000), g_sess_last_lsn);
 }
 
 static void on_lseek(const unsigned char *m, int len)
@@ -654,9 +688,9 @@ static void log_period(int now_too)
     if (g_reads != reads0) {
         unsigned reads = g_reads - reads0, chained = g_chained - chained0;
 
-        log_info("udpfs: %lu KB/s, %u requests, %u packets resent (%u NACK, %u timeout), %u replies failed",
+        log_info("udpfs: %lu KB/s, %u requests, %u packets resent (%u NACK, %u timeout), %u replies failed, window %d",
                  (unsigned long)((g_bytes - bytes0) / 1024 / (unsigned long long)(now > last ? now - last : 1)), reads,
-                 g_resent - resent0, g_nacks - nacks0, g_timeouts - timeouts0, g_failed - failed0);
+                 g_resent - resent0, g_nacks - nacks0, g_timeouts - timeouts0, g_failed - failed0, g_window);
         log_info("udpfs: %lu KB in %lu ms of replies, %lu us a reply; %u requests came within %d ms of a reply, %lu us after it",
                  (unsigned long)((g_bytes - bytes0) / 1024), (unsigned long)((g_reply_us - reply0) / 1000),
                  (unsigned long)((g_reply_us - reply0) / reads), chained, CHAIN_US / 1000,
@@ -682,9 +716,12 @@ static void serve(void *arg)
     for (;;) {
         struct sockaddr_in from;
         socklen_t fl = sizeof(from);
-        int n;
+        int n, flush = g_flush;
 
-        log_period(0);
+        g_flush = 0;
+        if (flush)
+            log_session();
+        log_period(flush);
 
         if (platform_wait_readable2(g_disc, g_data, 1000) <= 0)
             continue;
@@ -698,7 +735,10 @@ static void serve(void *arg)
                 unsigned char r[6];
 
                 /* A new console, or the same one after a restart. */
+                log_session();
                 log_period(1);
+                g_sess_start = platform_usec();
+                g_sess_reads = 0;
                 g_reply_end = 0;
                 g_peer = from;
                 g_tx_seq = g_tx_acked = 0;
@@ -784,8 +824,28 @@ int udpfs_pin(const char *rel, unsigned long long *size)
     return id;
 }
 
+void udpfs_set_window(int n)
+{
+    g_window = n < 1 ? 1 : n > WINDOW_MAX ? WINDOW_MAX : n;
+    log_info("udpfs: send window %d packets", g_window);
+}
+
+void udpfs_flush_stats(void)
+{
+    g_flush = 1;
+}
+
+int udpfs_window(void)
+{
+    return g_window;
+}
+
 int udpfs_start(void)
 {
+    const char *w = getenv("XERABORA_UDPFS_WINDOW");
+
+    if (w != NULL && w[0] != '\0')
+        udpfs_set_window(atoi(w));
 
     lock_ready();
     g_disc = bound(UDPFS_PORT);

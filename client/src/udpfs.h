@@ -17,6 +17,12 @@ int udpfs_start(void);
    *size gets the size in bytes. */
 int udpfs_pin(const char *rel, unsigned long long *size);
 
+/* Packets sent ahead of the console's last confirmation, 1 to 60. */
+void udpfs_set_window(int n);
+int udpfs_window(void);
+/* Writes the stats lines within a second, whatever their period. */
+void udpfs_flush_stats(void);
+
 /* Counters since the start, for the log and the page. */
 void udpfs_stats(unsigned long long *bytes, unsigned *reads, unsigned *resent);
 

@@ -189,9 +189,52 @@ zero for no list or the number of writes made plus one.
     console -> PC   RA15 <text header> <raw values>
 
 While the game runs, the agent sends snapshots, several UDP packets per
-snapshot. Each packet has a fixed-width text header (the field layout is
-in the agent) and a block of raw values. The values follow watch-list
-order, so addresses are not sent again.
+snapshot. Each packet has a fixed-width text header and a block of raw
+values. The values follow watch-list order, so addresses are not sent
+again.
+
+The header is `RA15`, then `label=value` fields separated by single
+spaces, then one space and the values. A value is decimal, padded
+with zeros to its width, except `err`, `lk` and `id` below. The reference agent sends:
+
+    RA15 seq=000000 sz=0000 us=00000 mx=00000 rxq=000 fail=000000 err=+000
+    sk=000000 lk=0000 sq=000000 ds=000000 bad=0000 n=0000 vb=0000 pt=0
+    np=0 rc=0000000 fc=0000000 w=0000 id=SLUS_210.65~~~~ <values>
+
+on one line. The client needs six fields to assemble a snapshot:
+
+| field | width | meaning |
+|---|---|---|
+| `sq` | 6 | snapshot number; every packet of a snapshot carries the same one |
+| `n` | 4 | entries in the watch list; a count other than the client's means the lists differ |
+| `vb` | 4 | value bytes in this packet; 0 means the agent holds no watch list |
+| `pt` | 1 | this packet's part, from 0 |
+| `np` | 1 | parts in the snapshot |
+| `id` | 15 | the game serial, padded with `~`; always the last field |
+
+The values start at the offset of ` id=` plus 20. Every part but the
+last carries the same number of bytes, so part `pt` lands at `pt`
+times that number. A snapshot is complete when all `np` parts with the
+same `sq` have arrived; its length shows whether chain nodes
+follow the direct values (see "Fetch the watch list").
+
+The other fields are counters the client shows in `/state` under `hw`
+and may be missing from another agent:
+
+| field | width | meaning |
+|---|---|---|
+| `seq` | 6 | packets sent |
+| `sz` | 4 | payload size |
+| `us`, `mx` | 5 | the last and the longest send, microseconds |
+| `rxq` | 3 | depth of the receive queue |
+| `fail` | 6 | send errors |
+| `err` | 4 | the last error code with its sign: `+000`, `-005` |
+| `sk` | 6 | sends deferred while the transmitter was busy |
+| `lk` | 4 | link: speed `100`, `010` or `999` for unknown, then `F` or `H` for the duplex |
+| `ds` | 6 | frames the agent skipped while the previous copy was in flight |
+| `bad` | 4 | torn copies the agent caught and took again |
+| `rc`, `fc` | 7 | CPU ticks spent copying the values of this snapshot, and ticks per frame |
+| `w` | 4 | memory patches: 0 for no list, else the writes made plus one |
 
 One snapshot is described by `struct ra_snap`: a 48-byte header (magic,
 sequence number, frame counters, entry count, byte count, and the game
@@ -227,6 +270,30 @@ hyphens. `proof` is the md5, 32 hex digits, of
 the release client carries too. A client grants hardcore only to a
 proof that holds with `mods` 00. Since 2.6.0 the proof covers the
 version; an agent of 2.5.0 and a client of 2.6.0 do not match.
+
+## Start timing
+
+    console -> PC   RAT1 <marks>
+
+Once a second beside `RAI1`, from an agent that stamps its start.
+`marks` is eight values of eight hex digits with nothing between them:
+the EE Count register (294.912 MHz, 32 bits, wraps every 14.6 s) at
+each step, in this order:
+
+| # | step |
+|---|---|
+| 0 | the ELF load begins |
+| 1 | the IOP carries the agent's modules |
+| 2 | user memory wiped |
+| 3 | the ELF is in memory |
+| 4 | control goes to the ELF |
+| 5 | the game requests an IOP reset |
+| 6 | the IOP is back from the latest reboot |
+| 7 | the agent's modules are loaded after it |
+
+A step is timed by the difference to the one before it, modulo 2^32.
+The reference client logs the eight once a start. Experimental: a lab
+build sends it, a release does not.
 
 ## Unlock notice
 
@@ -317,7 +384,8 @@ every 250 ms, to the agent's address and to the subnet broadcast, like
 `RAU1`; the two copies share a `seq`. There is no answer. The agent
 decides what silence means. The reference PS2 agent releases every
 button after 500 ms without a state and hands the port back to the real
-pad after 3 s. An agent without a gamepad ignores the message.
+pad after 3 s. In the loader's menu it takes the left stick as the
+arrows. An agent without a gamepad ignores the message.
 
     console -> PC   RAM1 <reserved>
 

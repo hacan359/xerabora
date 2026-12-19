@@ -13,7 +13,7 @@ start below, then write to us with the two logs.
 | **OPL+RA** is not under Apps | Check the line in `conf_apps.cfg` in the root of the stick: `OPL+RA=mass0:APPS/OPL-RA.ELF`, plain ASCII, CRLF line endings. Or start the ELF from FMCB or wLaunchELF. |
 | `No PC client answered within 3 seconds` | Start the client. Put the computer on the same network as the console. Allow `xerabora` in the computer's firewall (inbound UDP 18194; on Windows, private networks). |
 | The test works, the check gets no answer | Run one client only, see [One client](#2-one-client). |
-| `The console could not open a network socket` | Check the cable and OPL's Network settings. |
+| `The console could not open a network socket` | Check the cable and OPL's Network Settings. |
 | `RetroAchievements does not know this image` | Your image is another version or region than the achievements were made for, or the game has none. The game plays without achievements. |
 | `The check did not finish` with an error number | Run the check again. If the number repeats, report it. |
 | The game runs, the **LIVE** tab stays empty | You never checked this game. Run **RA: check game support** on it and start it again. |

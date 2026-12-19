@@ -523,6 +523,37 @@ int console_serve(sock_t sock, const char *pkt, size_t len,
         return 1;
     }
 
+    /* "RAT1 <marks>": the EE Count register at eight steps of the
+       game's start. Logged once a start, in ms from the first step. */
+    if (strncmp(pkt, "RAT1 ", 5) == 0) {
+        static char seen[65];
+        /* Count runs at the EE clock, 294.912 MHz. */
+        const unsigned long long per_ms = 294912;
+        unsigned long ms[8] = {0};
+        unsigned long long ticks = 0;
+        unsigned prev = 0, mark;
+        int i;
+
+        if (len < 5 + 64 || memcmp(seen, pkt + 5, 64) == 0)
+            return 1;
+        memcpy(seen, pkt + 5, 64);
+        for (i = 0; i < 8; i++) {
+            char hex[9];
+
+            memcpy(hex, pkt + 5 + i * 8, 8);
+            hex[8] = '\0';
+            mark = (unsigned)strtoul(hex, NULL, 16);
+            if (i > 0)
+                ticks += (unsigned)(mark - prev);
+            prev = mark;
+            ms[i] = (unsigned long)(ticks / per_ms);
+        }
+        log_info("start marks, ms from the ELF load: IOP ready %lu, memory wiped %lu, ELF loaded %lu, ELF entered %lu, "
+                 "reset requested %lu, IOP back %lu, modules loaded %lu",
+                 ms[1], ms[2], ms[3], ms[4], ms[5], ms[6], ms[7]);
+        return 1;
+    }
+
     if (strncmp(pkt, "RAI1 ", 5) == 0) {
         /* The running game's serial and the image hash its watch list
            was built for, once a second. */
