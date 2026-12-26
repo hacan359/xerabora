@@ -58,6 +58,13 @@ int console_notice(void);
    in-game reset combo does. 1 when sent, 0 with no console address. */
 int console_send_reset(void);
 
+/* Sends the console a request for a whole snapshot: see snapshot_needs_whole(). */
+void console_send_whole(void);
+
+/* Tries the list for a console with the other number of pointer chains
+   when a snapshot's size, bytes, does not match. 1 when that one fits. */
+int console_refit(rc_client_t *client, unsigned int bytes);
+
 /* 1 once a console has named its address. */
 int console_known(void);
 /* Sends one text line to the console's address and its subnet. 1 when

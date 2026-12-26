@@ -276,5 +276,10 @@
   "START FROM THIS PC": "ЗАПУСК С ПК",
   "The console is not in the OPL menu": "консоль не в меню OPL",
   "the console is not in the OPL menu": "консоль не в меню OPL",
-  "starting...": "запускаю..."
+  "starting...": "запускаю...",
+  "NEWEST FIRST": "СНАЧАЛА НОВЫЕ",
+  "unlocked ones first, the latest on top": "сначала открытые, последние сверху",
+  "LATEST UNLOCKS": "ПОСЛЕДНИЕ ОТКРЫТЫЕ",
+  "show LATEST UNLOCKS": "показать ПОСЛЕДНИЕ ОТКРЫТЫЕ",
+  "hide LATEST UNLOCKS": "скрыть ПОСЛЕДНИЕ ОТКРЫТЫЕ"
 }

@@ -329,6 +329,14 @@ rc_client_t *ra_create(void)
 
     set_user_agent();
 
+#ifdef XERABORA_TESTS
+    /* A stand-in server for test/ps2, in a build made with TESTS=1. */
+    if (getenv("XERABORA_TEST_HOST") != NULL) {
+        rc_client_set_host(client, getenv("XERABORA_TEST_HOST"));
+        rc_api_set_host(getenv("XERABORA_TEST_HOST"));  /* for the requests games.c makes */
+    }
+#endif
+
     /* Memory arrives in snapshots; rcheevos may read only inside
        do_frame, when a complete snapshot is in place. */
     rc_client_set_allow_background_memory_reads(client, 0);

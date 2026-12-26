@@ -192,8 +192,17 @@ the BDMAssault files `usbd.irx.usbexfat` and `usbhdfsd.irx.usbexfat` in
 `POPS/`.
 
 Not covered: PS1 games on an MMCE device, an APA-formatted HDD or a
-share. MX4SIO, iLink and an exFAT HDD should work like an exFAT stick;
-we have not run them.
+share. MX4SIO, iLink and an exFAT HDD go the same way as an exFAT
+stick.
+
+## Large sets
+
+With a client and an `OPL-RA.ELF` of the same release, a set has up to
+1440 pointer chains instead of 512, addresses built from two memory
+values are followed, and a snapshot of more than three packets is sent
+every frame as its changed blocks. A game checked with an older release
+needs "RA: check game support" once more. An older `OPL-RA.ELF` works
+with this client as before, with 512 chains and whole snapshots.
 
 ## Games from the PC
 

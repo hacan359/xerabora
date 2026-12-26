@@ -71,7 +71,8 @@ const ICONS = {
   'panels': 'M4 4h9v7H4zM16 4h4v7h-4zM4 14h4v6H4zM11 14h9v6h-9z',
   'sliders': 'M4 7h10M18 7h2M14 5v4M4 17h4M12 17h8M8 15v4M4 12h16',
   'close': 'M6 6l12 12M18 6 6 18',
-  'chevron': 'M6 9l6 6 6-6'
+  'chevron': 'M6 9l6 6 6-6',
+  'recent': 'M12 7v5l3 2M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4'
 };
 function Icon({ name }) {
   return html`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[name] || ''} /></svg>`;
@@ -192,6 +193,22 @@ function Pts({ a, extra }) {
   if (tag) parts.push(html`<${TypeTag} a=${a} />`);
   if (extra) parts.push(...(Array.isArray(extra) ? extra : [extra]));
   return html`<span class="tag">${parts.map((p, i) => html`${i ? html`<i class="sep"> · </i>` : ''}${p}`)}</span>`;
+}
+
+/* LATEST UNLOCKS: the five newest unlocks of the set under a heading
+   that folds. Nothing while the set has no unlock. */
+function LatestUnlocks({ list, get }) {
+  const rows = latestUnlocks(list, 5, get);
+  if (!rows.length) return null;
+  const shut = S.latest.value === 'shut';
+  return html`<${Fragment}>
+    <h2 class=${'eyebrow fold' + (shut ? ' shut' : '')} onClick=${() => setPref('latest', shut ? 'open' : 'shut')}
+      title=${shut ? t('show LATEST UNLOCKS') : t('hide LATEST UNLOCKS')}>
+      <${Icon} name="chevron" />${t('LATEST UNLOCKS')}<span class="count">${shut ? rows.length : ''}</span></h2>
+    ${!shut && rows.map(([a, at]) => html`<${AchRow} key=${a.id} a=${a} state="done" mode=${a.mode || 0}
+      open=${S.openAch.value === a.id} onClick=${() => toggleAch(a.id)}
+      right=${html`<${Fragment}><span class="lead ok" title=${new Date(at).toLocaleString()}>${whenText(at)}</span><${Pts} a=${a} /><//>`} />`)}
+  <//>`;
 }
 
 function Btn({ children, onClick, primary, danger, sm, disabled, type, id }) {

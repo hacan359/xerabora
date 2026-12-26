@@ -15,6 +15,7 @@ struct snapshot_stats
     unsigned long gaps;     /* snapshot numbers never seen */
     unsigned long dupes;    /* repeated snapshot numbers */
     unsigned long torn;     /* snapshots that never completed */
+    unsigned long changes;  /* Of the complete ones, those that came as changes only */
     unsigned int parts;     /* parts per snapshot, from the last packet */
     unsigned int bytes;     /* value bytes in the last complete snapshot */
     unsigned int count;     /* watch list entries reported by the console */
@@ -49,6 +50,13 @@ int snapshot_feed(const char *pkt, size_t len);
 /* 1 when the console's list (entry count or size) differs from the
    watch list built here; such packets are dropped. */
 int snapshot_stale(void);
+
+/* The size of a complete snapshot that was stale for its size, else 0. */
+unsigned int snapshot_odd_bytes(void);
+
+/* 1 once after changes arrived that cannot be used without a whole
+   snapshot; the caller then requests one with console_send_whole(). */
+int snapshot_needs_whole(void);
 
 const struct snapshot_stats *snapshot_stats(void);
 

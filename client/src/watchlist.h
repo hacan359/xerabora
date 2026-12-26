@@ -75,4 +75,19 @@ void watchlist_entry_info(int i, unsigned int *address, unsigned int *size, unsi
 uint32_t watchlist_read_memory(uint32_t address, uint8_t *buffer, uint32_t num_bytes,
                                rc_client_t *client);
 
+/* The achievements the last build left out, and the reason for each
+   (static strings). Returns the count, WATCH_BAD_MAX at most; fills at
+   most max. */
+#define WATCH_BAD_MAX 512
+int watchlist_unreadable(unsigned *ids, const char **why, int max);
+/* Achievements that work because the achievements' chains went first. */
+int watchlist_ps2_gained(void);
+
+/* The console's level for the next build, from its "RAQ1". */
+#define PS2_LEVEL_OLD    0      /* RA_NODE_MAX_OLD chains: a console without the chains field */
+#define PS2_LEVEL_CHAINS 1      /* RA_NODE_MAX of them */
+#define PS2_LEVEL_OPS    2      /* and operation nodes: two memory values combined, divided... */
+void watchlist_set_ps2_level(int level);
+int watchlist_ps2_level(void);
+
 #endif

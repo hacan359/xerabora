@@ -45,19 +45,23 @@
 /* Bytes of values in one packet. */
 #define RA_SNAP_CHUNK_BYTES (1472 - RA_SNAP_HEAD_BYTES)
 
-/* Packets per snapshot: the buffer on both sides.
-
-   The measured send ceiling is 215 packets per second at 1472 bytes
-   (see the raudp.c header). Four parts per frame at 60 fps would need
-   240 and drop packets; three need 180 and leave headroom. So the wire
-   carries at most RA_SNAP_PARTS_PER_FRAME parts a frame: a set that
-   needs more is sent every second or third frame (ee_core/src/ra.c),
-   and a set that fits three parts is sent every frame, as it always
-   was. A set with subsets can need six parts. */
+/* Packets per snapshot: the buffer on both sides. The wire carries at
+   most RA_SNAP_PARTS_PER_FRAME parts a frame; a longer snapshot goes
+   every second or third frame, or as changed blocks ("Changes only"). */
 #define RA_SNAP_PARTS           9
 #define RA_SNAP_PARTS_PER_FRAME 3
 
 #define RA_SNAP_MAX_BYTES (RA_SNAP_CHUNK_BYTES * RA_SNAP_PARTS)
+
+/* Changes only: a snapshot of more than RA_SNAP_PARTS_PER_FRAME parts
+   goes as its changed blocks, tag "RA1D". The packet format is in
+   PROTOCOL.md, "Changes only". */
+#define RA_CHG_BLOCK       32
+#define RA_CHG_HEAD        8                                                          /* the seq and the size */
+#define RA_CHG_PER_PART    ((RA_SNAP_CHUNK_BYTES - RA_CHG_HEAD) / (RA_CHG_BLOCK + 2)) /* 37 */
+#define RA_CHG_PARTS       RA_SNAP_PARTS_PER_FRAME
+#define RA_CHG_WHOLE_EVERY 60 /* a second */
+#define RA_CHG_BLOCKS_MAX  ((RA_SNAP_MAX_BYTES + RA_CHG_BLOCK - 1) / RA_CHG_BLOCK)
 
 /* A watch list entry packs into one word: the address in the low 28
    bits (the PS2 memory map ends at 0x02003FFF, which fits with room to
@@ -120,9 +124,11 @@ struct ra_watch_file
 
 #define RA_NODE_MAGIC 0x324E4152 /* "RAN2" in little-endian */
 
-/* Node ceiling. Nodes travel with the list into module storage, 20
-   bytes each there, and add 8 bytes each to a snapshot. */
-#define RA_NODE_MAX 512
+/* Node ceiling: as many nodes as a snapshot of RA_SNAP_MAX_BYTES holds,
+   8 bytes each. The console sends its number in "RAQ1"; a console
+   without that field gets RA_NODE_MAX_OLD at most. */
+#define RA_NODE_MAX     1440
+#define RA_NODE_MAX_OLD 512
 
 /* Node ceiling for a PS1 game. rapops holds the nodes in its module
    image, 12 bytes each. */
@@ -131,9 +137,29 @@ struct ra_watch_file
 /* Bytes one node adds to a snapshot: the resolved address and the value. */
 #define RA_NODE_PAIR_BYTES 8
 
+/* Operation nodes: two nodes give a value A op B, each term built as
+   in any node, and neither loads memory. The format is in PROTOCOL.md,
+   "Operation nodes". */
+#define RA_NODE_MAGIC_OPS 0x334E4152 /* "RAN3" in little-endian */
+
+/* Bit 27 and up of a node word: 0 on a plain node, bit 27 always 0. */
+#define RA_NODE_KIND(w) ((w) >> 27)
+
+#define RA_NODE_IS_OP(w)    (((w) >> 28) & 1)
+#define RA_NODE_IS_TERM2(w) ((((w) >> 28) & 3) == 2)
+#define RA_NODE_IS_CONST(w) (((w) >> 30) & 1)
+#define RA_NODE_OP(w)       ((w) >> 29)
+
+#define RA_OP_ADD 0
+#define RA_OP_MUL 1
+#define RA_OP_DIV 2
+#define RA_OP_MOD 3
+#define RA_OP_AND 4
+#define RA_OP_XOR 5
+
 struct ra_node_file
 {
-    unsigned int magic; /* RA_NODE_MAGIC */
+    unsigned int magic; /* RA_NODE_MAGIC or RA_NODE_MAGIC_OPS */
     unsigned int count; /* nodes that follow */
 };
 

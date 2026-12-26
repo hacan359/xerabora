@@ -69,6 +69,7 @@ function GameTab() {
       </div>
     </div>
     <${Family} g=${g} />
+    <${LatestUnlocks} list=${all} />
     <${ToolsBar} filter=${filter} sort=${sort} view=${view} views=${GAME_VIEWS}
       onFilter=${k => { S.gameFilter.value = k; }} onSort=${k => { S.gameSort.value = k; }} onView=${k => setPref('gameView', k)} />
     ${view === 'grid'

@@ -4,7 +4,7 @@
 #define XERABORA_NAME "xerabora"
 
 #ifndef XERABORA_VERSION
-#define XERABORA_VERSION "2.8.0"
+#define XERABORA_VERSION "3.0.0"
 #endif
 
 #if defined(_WIN32)

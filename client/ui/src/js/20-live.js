@@ -392,6 +392,7 @@ function LiveTab() {
     ${nav}
     ${sub === 'lb' ? html`<${BoardsBody} id=${s.game.id} />`
       : sub === 'src' && hasConsole ? html`<${ConsolePanel} s=${s} />`
-      : html`<${Fragment}><${FollowPanel} s=${s} /><${AchBlock} s=${s} m=${m} /><//>`}
+      : html`<${Fragment}><${FollowPanel} s=${s} />
+          <${LatestUnlocks} list=${list} get=${a => (m.meta && m.meta[a.id]) || {}} /><${AchBlock} s=${s} m=${m} /><//>`}
   </div>`;
 }

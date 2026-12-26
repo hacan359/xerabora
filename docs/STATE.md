@@ -92,6 +92,7 @@ with an id of 101000001 and above are left out.
 | `description` | string | |
 | `badge` | string | the badge name; the image is `https://media.retroachievements.org/Badge/<badge>.png` |
 | `measured` | string | progress as text, such as `6/6`; empty when there is none |
+| `earned` | string | the unlock time, `YYYY-MM-DD HH:MM:SS` in UTC; empty while locked |
 | `percent` | number | the same progress, 0 to 100 |
 | `points` | number | |
 | `state` | number | 0 inactive, 1 active, 2 unlocked, 3 disabled |

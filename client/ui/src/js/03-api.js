@@ -100,7 +100,7 @@ async function loadBoards(id) {
 }
 
 /* Fetches /game for the running game into S.liveMeta: medians, types,
-   rarity, RetroPoints, players and rank. */
+   rarity, RetroPoints, unlock times, players and rank. */
 let liveMetaLoading = false;
 function loadLiveMeta(id) {
   if (liveMetaLoading || !id) return;
@@ -108,7 +108,8 @@ function loadLiveMeta(id) {
   getJSON('/game?id=' + id).then(g => {
     const byId = {};
     for (const a of g.achievements || [])
-      byId[a.id] = { median: a.median || 0, type: a.type || '', players: a.players || 0, rp: a.rp || 0, order: a.order || 0 };
+      byId[a.id] = { median: a.median || 0, type: a.type || '', players: a.players || 0, rp: a.rp || 0, order: a.order || 0,
+                      earned: a.earned || '' };
     S.gameCache[id] = g;
     S.gameTick.value++;
     S.liveMeta.value = { id, byId, icon: g.icon || '', game: g };

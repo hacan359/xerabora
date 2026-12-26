@@ -30,6 +30,12 @@ ifneq ($(DISCORD_APP_ID),)
 CFLAGS  += -DDISCORD_APP_ID=\"$(DISCORD_APP_ID)\"
 endif
 
+# TESTS=1 builds the client test/ps2 runs: it takes the server's host
+# from XERABORA_TEST_HOST.
+ifneq ($(TESTS),)
+CFLAGS  += -DXERABORA_TESTS
+endif
+
 # The key of a release build, "<name>:<secret>", from the environment
 # or the command line. A build without one has no hardcore.
 ifneq ($(XERABORA_BUILD_KEY),)

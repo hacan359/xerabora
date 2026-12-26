@@ -5,15 +5,20 @@
   Console -> PC, port 18194:
 
     RAP1 <console-ip> <port>          discovery, sent from inside the game
-    RAQ1 <hash> <serial> <ip> <port>  "do you know this image?", from the menu
+    RAQ1 <hash> <serial> <ip> <port> [<crc> <kinds> <chains> <ops>]
+                                      the image's hash, sent from the menu;
+                                      chains: the nodes the agent follows,
+                                      ops: 1 with operation nodes
     RAG1 <hash> <index> <ip> <port>   "send chunk <index> of the watch list"
     RAD1 <hash> <index> <ip> <port>   "send chunk <index> of the game's set"
     RA15 ... <values>                 telemetry: one snapshot part per packet
+    RA1D ... <changes>                the same, only what changed: ra_watch.h
     RAI1 <serial> <hash>              the running game and its image, once a second
 
   PC -> console, to the address given in the request:
 
-    RAO1 OK <client>/<version>        discovery reply
+    RAO1 OK <client>/<version> changes   discovery reply; the last word: RA1D is accepted
+    RAF1 0                            a packet of changes was lost: send it whole
     RAA1 OK <bytes> <chunks> <achievements> <title>
                                       image known, watch list ready; the
                                       last two fields are optional extras

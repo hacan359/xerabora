@@ -24,9 +24,9 @@
 
 #include "ra_watch.h"
 
-/* Snapshot header, 64 bytes, a multiple of 16 (some transports move
-   quadwords). The values follow, packed back to back in watch-list
-   order. Addresses are not sent: the client generated the watch list.
+/* Snapshot header, 72 bytes; a transfer is rounded up to 16 (some
+   transports move quadwords). The values follow, packed back to back
+   in watch-list order. Addresses are not sent: the client has the list.
 
    The tear check uses the trailer word after the values, not seq_end. */
 struct ra_snap
@@ -49,7 +49,15 @@ struct ra_snap
        of the frame without knowing the clock. */
     unsigned int read_cycles;
     unsigned int frame_cycles;
-    unsigned int pad[2];
+    /* The agent's buffer is `slots` equal slots, `stride` bytes apart;
+       snapshot seq goes into slot seq % slots. 0 or 1: one buffer. */
+    unsigned int slots;
+    unsigned int stride;
+    /* Memory patches, 0 for no list, else writes made plus one. */
+    unsigned int pad[1];
+    /* Whole snapshots go out this many frames apart at least; 0 or 1:
+       every one is sent whole. */
+    unsigned int whole_every;
     /* followed by bytes bytes of values, then the trailer word */
 };
 

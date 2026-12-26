@@ -18,6 +18,9 @@ client/xerabora
 client/xerabora.exe
 *.o
 
+# Python caches of the tests
+__pycache__/
+
 # Local secrets
 *.token
 

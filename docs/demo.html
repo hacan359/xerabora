@@ -1420,7 +1420,7 @@ html.ov-on body::before, html.ov-on body::after { display: none; }
 <body>
 <div id="app"></div>
 <script>
-const DEMO_VERSION = '2.8.0';
+const DEMO_VERSION = '3.0.0';
 /* The recorded session behind docs/demo.html: one NFS Underground 2
    run, replayed by faking the client's own endpoints. Nothing here
    talks to a PC or a console. tools/make-demo.py joins this with
@@ -1767,6 +1767,11 @@ const LANG = {
     "Shows your game in Discord.": "Muestra tu juego en Discord.",
     "Writes unlocks to a file, not to RetroAchievements.": "Escribe los logros en un archivo, no en RetroAchievements.",
     "(no network address found yet)": "(todavía no se encontró ninguna dirección de red)",
+    "NEWEST FIRST": "MÁS RECIENTES PRIMERO",
+    "unlocked ones first, the latest on top": "primero los desbloqueados, los últimos arriba",
+    "LATEST UNLOCKS": "ÚLTIMOS DESBLOQUEOS",
+    "show LATEST UNLOCKS": "mostrar ÚLTIMOS DESBLOQUEOS",
+    "hide LATEST UNLOCKS": "ocultar ÚLTIMOS DESBLOQUEOS",
   },
   "pt-BR": {
     "LIVE": "AO VIVO",
@@ -2003,6 +2008,11 @@ const LANG = {
     "Shows your game in Discord.": "Mostra seu jogo no Discord.",
     "Writes unlocks to a file, not to RetroAchievements.": "Grava as conquistas em um arquivo, não no RetroAchievements.",
     "(no network address found yet)": "(nenhum endereço de rede encontrado ainda)",
+    "NEWEST FIRST": "MAIS RECENTES PRIMEIRO",
+    "unlocked ones first, the latest on top": "primeiro as desbloqueadas, as últimas no topo",
+    "LATEST UNLOCKS": "ÚLTIMOS DESBLOQUEIOS",
+    "show LATEST UNLOCKS": "mostrar ÚLTIMOS DESBLOQUEIOS",
+    "hide LATEST UNLOCKS": "ocultar ÚLTIMOS DESBLOQUEIOS",
   },
   "ru": {
     "LIVE": "ЭФИР",
@@ -2283,6 +2293,11 @@ const LANG = {
     "The console is not in the OPL menu": "консоль не в меню OPL",
     "the console is not in the OPL menu": "консоль не в меню OPL",
     "starting...": "запускаю...",
+    "NEWEST FIRST": "СНАЧАЛА НОВЫЕ",
+    "unlocked ones first, the latest on top": "сначала открытые, последние сверху",
+    "LATEST UNLOCKS": "ПОСЛЕДНИЕ ОТКРЫТЫЕ",
+    "show LATEST UNLOCKS": "показать ПОСЛЕДНИЕ ОТКРЫТЫЕ",
+    "hide LATEST UNLOCKS": "скрыть ПОСЛЕДНИЕ ОТКРЫТЫЕ",
   },
 };
 
@@ -2450,11 +2465,36 @@ function possiblyMissed(list, med) {
   return out;
 }
 
-/* Sorts achievements by author, type, median or rarity; `get(a)`
-   returns a row's order, median and players. */
+/* Unlock time in milliseconds from `earned`, "YYYY-MM-DD HH:MM:SS" in
+   UTC; 0 for a locked row. */
+function earnedAt(a) {
+  return a && a.earned ? Date.parse(a.earned.replace(' ', 'T') + 'Z') || 0 : 0;
+}
+
+/* The `n` latest unlocks as [row, time] pairs, newest first; `get(a)`
+   returns the row that carries the time when `a` has none. */
+function latestUnlocks(list, n, get) {
+  const g = get || (a => a);
+  return list.map(a => [a, earnedAt(a) || earnedAt(g(a))]).filter(x => x[1] > 0)
+    .sort((x, y) => y[1] - x[1]).slice(0, n);
+}
+
+/* "5 min ago" within a day, the date after that. */
+function whenText(ms) {
+  const sec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  return sec < 86400 ? agoText(sec) : new Date(ms).toLocaleDateString();
+}
+
+/* Sorts achievements by author, type, median, rarity or unlock time;
+   `get(a)` returns a row's order, median, players and unlock time. */
 function sortAchievements(list, order, get) {
   const g = get || (a => a);
   const byAuthor = (a, b) => (g(a).order || 0) - (g(b).order || 0);
+  const when = a => earnedAt(a) || earnedAt(g(a));
+
+  if (order === 'recent')
+    /* Unlocked first, newest on top; locked after them. */
+    return list.sort((a, b) => when(b) - when(a) || byAuthor(a, b));
 
   if (order === 'median')
     /* Never-unlocked-by-anyone (median 0) goes to the end. */
@@ -2482,7 +2522,8 @@ const ACH_SORTS = [
   ['author', 'AUTHOR ORDER', 'list-num', 'the order the set author gave'],
   ['type', 'PROGRESSION PATH', 'route', 'progression first, then win conditions, then the rest'],
   ['median', 'MEDIAN TIME', 'clock', 'the order players unlock them in, by median time'],
-  ['rarity', 'RARITY', 'gem', 'rarest first, by the share of players who have it']];
+  ['rarity', 'RARITY', 'gem', 'rarest first, by the share of players who have it'],
+  ['recent', 'NEWEST FIRST', 'recent', 'unlocked ones first, the latest on top']];
 const ACH_VIEWS = [
   ['list', 'LIST', 'rows', 'one row per achievement, with the words'],
   ['grid', 'GRID', 'grid', 'badges only, the way the site shows a set']];
@@ -2542,6 +2583,7 @@ const S = {
   streamAch: signal(urlOpt('ach', loadPref('streamAch', 'auto'))),          /* STREAM achievements: 'auto', 'list' or 'grid' */
   theme: signal(new URLSearchParams(location.hash.slice(1)).get('theme') || loadPref('theme', 'comic')),  /* 'comic', 'neon' or '8bit'; #theme= in the address sets it for this window */
   upNext: signal(loadPref('upNext', 'open')),    /* 'open' or 'shut' */
+  latest: signal(loadPref('latest', 'open')),    /* LATEST UNLOCKS: 'open' or 'shut' */
   liveFilter: signal('all'),
   liveSort: signal(loadPref('liveSort', 'author')),
   openAch: signal(0),           /* the achievement whose comments are open */
@@ -2819,7 +2861,7 @@ async function loadBoards(id) {
 }
 
 /* Fetches /game for the running game into S.liveMeta: medians, types,
-   rarity, RetroPoints, players and rank. */
+   rarity, RetroPoints, unlock times, players and rank. */
 let liveMetaLoading = false;
 function loadLiveMeta(id) {
   if (liveMetaLoading || !id) return;
@@ -2827,7 +2869,8 @@ function loadLiveMeta(id) {
   getJSON('/game?id=' + id).then(g => {
     const byId = {};
     for (const a of g.achievements || [])
-      byId[a.id] = { median: a.median || 0, type: a.type || '', players: a.players || 0, rp: a.rp || 0, order: a.order || 0 };
+      byId[a.id] = { median: a.median || 0, type: a.type || '', players: a.players || 0, rp: a.rp || 0, order: a.order || 0,
+                      earned: a.earned || '' };
     S.gameCache[id] = g;
     S.gameTick.value++;
     S.liveMeta.value = { id, byId, icon: g.icon || '', game: g };
@@ -2933,7 +2976,8 @@ const ICONS = {
   'panels': 'M4 4h9v7H4zM16 4h4v7h-4zM4 14h4v6H4zM11 14h9v6h-9z',
   'sliders': 'M4 7h10M18 7h2M14 5v4M4 17h4M12 17h8M8 15v4M4 12h16',
   'close': 'M6 6l12 12M18 6 6 18',
-  'chevron': 'M6 9l6 6 6-6'
+  'chevron': 'M6 9l6 6 6-6',
+  'recent': 'M12 7v5l3 2M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4'
 };
 function Icon({ name }) {
   return html`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[name] || ''} /></svg>`;
@@ -3054,6 +3098,22 @@ function Pts({ a, extra }) {
   if (tag) parts.push(html`<${TypeTag} a=${a} />`);
   if (extra) parts.push(...(Array.isArray(extra) ? extra : [extra]));
   return html`<span class="tag">${parts.map((p, i) => html`${i ? html`<i class="sep"> · </i>` : ''}${p}`)}</span>`;
+}
+
+/* LATEST UNLOCKS: the five newest unlocks of the set under a heading
+   that folds. Nothing while the set has no unlock. */
+function LatestUnlocks({ list, get }) {
+  const rows = latestUnlocks(list, 5, get);
+  if (!rows.length) return null;
+  const shut = S.latest.value === 'shut';
+  return html`<${Fragment}>
+    <h2 class=${'eyebrow fold' + (shut ? ' shut' : '')} onClick=${() => setPref('latest', shut ? 'open' : 'shut')}
+      title=${shut ? t('show LATEST UNLOCKS') : t('hide LATEST UNLOCKS')}>
+      <${Icon} name="chevron" />${t('LATEST UNLOCKS')}<span class="count">${shut ? rows.length : ''}</span></h2>
+    ${!shut && rows.map(([a, at]) => html`<${AchRow} key=${a.id} a=${a} state="done" mode=${a.mode || 0}
+      open=${S.openAch.value === a.id} onClick=${() => toggleAch(a.id)}
+      right=${html`<${Fragment}><span class="lead ok" title=${new Date(at).toLocaleString()}>${whenText(at)}</span><${Pts} a=${a} /><//>`} />`)}
+  <//>`;
 }
 
 function Btn({ children, onClick, primary, danger, sm, disabled, type, id }) {
@@ -3532,7 +3592,8 @@ function LiveTab() {
     ${nav}
     ${sub === 'lb' ? html`<${BoardsBody} id=${s.game.id} />`
       : sub === 'src' && hasConsole ? html`<${ConsolePanel} s=${s} />`
-      : html`<${Fragment}><${FollowPanel} s=${s} /><${AchBlock} s=${s} m=${m} /><//>`}
+      : html`<${Fragment}><${FollowPanel} s=${s} />
+          <${LatestUnlocks} list=${list} get=${a => (m.meta && m.meta[a.id]) || {}} /><${AchBlock} s=${s} m=${m} /><//>`}
   </div>`;
 }
 
@@ -3783,6 +3844,7 @@ function GameTab() {
       </div>
     </div>
     <${Family} g=${g} />
+    <${LatestUnlocks} list=${all} />
     <${ToolsBar} filter=${filter} sort=${sort} view=${view} views=${GAME_VIEWS}
       onFilter=${k => { S.gameFilter.value = k; }} onSort=${k => { S.gameSort.value = k; }} onView=${k => setPref('gameView', k)} />
     ${view === 'grid'

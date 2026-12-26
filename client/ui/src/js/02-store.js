@@ -40,6 +40,7 @@ const S = {
   streamAch: signal(urlOpt('ach', loadPref('streamAch', 'auto'))),          /* STREAM achievements: 'auto', 'list' or 'grid' */
   theme: signal(new URLSearchParams(location.hash.slice(1)).get('theme') || loadPref('theme', 'comic')),  /* 'comic', 'neon' or '8bit'; #theme= in the address sets it for this window */
   upNext: signal(loadPref('upNext', 'open')),    /* 'open' or 'shut' */
+  latest: signal(loadPref('latest', 'open')),    /* LATEST UNLOCKS: 'open' or 'shut' */
   liveFilter: signal('all'),
   liveSort: signal(loadPref('liveSort', 'author')),
   openAch: signal(0),           /* the achievement whose comments are open */

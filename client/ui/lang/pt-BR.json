@@ -232,5 +232,10 @@
   "Off for this game: it runs with patches. Check the game again.": "Não funciona: o jogo tem patches. Verifique o jogo de novo.",
   "Shows your game in Discord.": "Mostra seu jogo no Discord.",
   "Writes unlocks to a file, not to RetroAchievements.": "Grava as conquistas em um arquivo, não no RetroAchievements.",
-  "(no network address found yet)": "(nenhum endereço de rede encontrado ainda)"
+  "(no network address found yet)": "(nenhum endereço de rede encontrado ainda)",
+  "NEWEST FIRST": "MAIS RECENTES PRIMEIRO",
+  "unlocked ones first, the latest on top": "primeiro as desbloqueadas, as últimas no topo",
+  "LATEST UNLOCKS": "ÚLTIMOS DESBLOQUEIOS",
+  "show LATEST UNLOCKS": "mostrar ÚLTIMOS DESBLOQUEIOS",
+  "hide LATEST UNLOCKS": "ocultar ÚLTIMOS DESBLOQUEIOS"
 }

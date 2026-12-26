@@ -21,9 +21,38 @@ static unsigned int g_asm_bytes = 0;
 static unsigned int g_asm_chunk = RA_SNAP_CHUNK_BYTES;
 static int g_stale = 0;
 
+/* The size of a complete snapshot that fits no list built here, for
+   console_refit(); 0 when the size was right. */
+static unsigned int g_odd_bytes = 0;
+
+/* Changes only ("RA1D", format in protocol/PROTOCOL.md). g_whole is 1
+   while watchlist_values() holds the whole snapshot g_last_sq, so that
+   changed blocks can go on top. */
+static int g_whole = 0;
+static int g_want_whole = 0;
+static unsigned int g_asked_sq = 0;     /* seq at the last such request */
+static unsigned int g_chg_sq = 0, g_chg_np = 0, g_chg_seen = 0;
+static unsigned int g_chg_len[RA_CHG_PARTS];
+static unsigned char g_chg[RA_CHG_PARTS][RA_SNAP_CHUNK_BYTES];
+
 int snapshot_stale(void)
 {
     return g_stale;
+}
+
+unsigned int snapshot_odd_bytes(void)
+{
+    return g_odd_bytes;
+}
+
+/* 1 once after changes came that build on a snapshot the client does
+   not hold: a packet was lost, or the client started during the game. */
+int snapshot_needs_whole(void)
+{
+    int want = g_want_whole;
+
+    g_want_whole = 0;
+    return want;
 }
 
 /* The serial is a fixed-width field padded with '~' (not '_', which
@@ -78,6 +107,11 @@ void snapshot_reset(void)
     g_asm_seen = 0;
     g_asm_sq = 0;
     g_asm_np = 0;
+    g_whole = 0;
+    g_want_whole = 0;
+    g_asked_sq = 0;
+    g_chg_seen = 0;
+    g_odd_bytes = 0;
     diag_reset();
 }
 
@@ -91,8 +125,88 @@ const struct snapshot_stats *snapshot_stats(void)
     return &g_stats;
 }
 
+static unsigned int le32(const unsigned char *p)
+{
+    return (unsigned int)p[0] | (unsigned int)p[1] << 8 | (unsigned int)p[2] << 16 | (unsigned int)p[3] << 24;
+}
+
+/* What a complete snapshot, whole or put together from changes, is good for. */
+static int snapshot_done(unsigned int sq, unsigned int bytes)
+{
+    if (g_have_last && sq > g_last_sq + 1)
+        g_stats.gaps += sq - g_last_sq - 1;
+
+    g_last_sq = sq;
+    g_have_last = 1;
+    g_asm_seen = 0;
+    g_whole = 1;
+    g_stats.frames++;
+    g_stats.bytes = bytes;
+    watchlist_set_have_values(1);
+    return 1;
+}
+
+/* One packet of changes: vb bytes at p. Returns 1 when with it the
+   snapshot sq is in place. Nothing is written until all its packets are here
+   and all of them check out, so half a change never shows. */
+static int feed_changes(unsigned int sq, unsigned int pt, unsigned int np, const unsigned char *p, unsigned int vb)
+{
+    unsigned char *values = watchlist_values();
+    unsigned int k, pass;
+
+    if (np > RA_CHG_PARTS || vb < RA_CHG_HEAD || vb > RA_SNAP_CHUNK_BYTES)
+        return 0;
+    /* The seq in the text header has six digits. */
+    if (!g_whole || le32(p) % 1000000u != g_last_sq || le32(p + 4) != g_stats.bytes) {
+        if (sq - g_asked_sq >= 6) {     /* ten times a second at most */
+            g_asked_sq = sq;
+            g_want_whole = 1;
+        }
+        return 0;
+    }
+
+    if (g_chg_seen == 0 || sq != g_chg_sq || np != g_chg_np) {
+        if (g_chg_seen != 0)
+            g_stats.torn++;
+        g_chg_sq = sq;
+        g_chg_np = np;
+        g_chg_seen = 0;
+    }
+    memcpy(g_chg[pt], p, vb);
+    g_chg_len[pt] = vb;
+    g_chg_seen |= 1u << pt;
+    if (g_chg_seen != (1u << np) - 1u)
+        return 0;
+    g_chg_seen = 0;
+
+    for (pass = 0; pass < 2; pass++) { /* checks all of it, then writes */
+        for (k = 0; k < np; k++) {
+            unsigned int at = RA_CHG_HEAD;
+
+            while (at < g_chg_len[k]) {
+                unsigned int off, n;
+
+                if (at + 2 > g_chg_len[k])
+                    return 0;
+                off = ((unsigned int)g_chg[k][at] | (unsigned int)g_chg[k][at + 1] << 8) * RA_CHG_BLOCK;
+                if (off >= g_stats.bytes)
+                    return 0;
+                n = g_stats.bytes - off < RA_CHG_BLOCK ? g_stats.bytes - off : RA_CHG_BLOCK;
+                if (at + 2 + n > g_chg_len[k])
+                    return 0;
+                if (pass == 1)
+                    memcpy(values + off, &g_chg[k][at + 2], n);
+                at += 2 + n;
+            }
+        }
+    }
+    g_stats.changes++;
+    return snapshot_done(sq, g_stats.bytes);
+}
+
 int snapshot_feed(const char *pkt, size_t len)
 {
+    int changes = len > 5 && memcmp(pkt, "RA1D ", 5) == 0;
     unsigned int sq, vb, cnt, pt, np;
     const char *idp;
     size_t off, dst;
@@ -173,7 +287,8 @@ int snapshot_feed(const char *pkt, size_t len)
     }
 
     g_stats.count = cnt;
-    g_stats.parts = np;
+    if (!changes)
+        g_stats.parts = np;
 
     /* The console reads the list it stored when the image was checked;
        this client rebuilt its list from the current achievement set. If
@@ -190,6 +305,9 @@ int snapshot_feed(const char *pkt, size_t len)
         g_stats.dupes++;
         return 0;
     }
+
+    if (changes)
+        return feed_changes(sq, pt, np, (const unsigned char *)pkt + off, vb);
 
     /* Only a complete snapshot is delivered. Mixing a fresh part with a
        stale one would make "A == 1 and B == 2 in the same frame" fire on
@@ -220,6 +338,7 @@ int snapshot_feed(const char *pkt, size_t len)
     if (dst + vb > RA_SNAP_MAX_BYTES)
         return 0;
 
+    g_whole = 0;            /* Part old, part new until it is complete */
     memcpy(values + dst, pkt + off, vb);
     g_asm_seen |= 1u << pt;
     if (dst + vb > g_asm_bytes)
@@ -239,17 +358,10 @@ int snapshot_feed(const char *pkt, size_t len)
     } else {
         g_stale = 1;
         g_asm_seen = 0;
+        g_odd_bytes = g_asm_bytes;
         return 0;
     }
+    g_odd_bytes = 0;
 
-    if (g_have_last && sq > g_last_sq + 1)
-        g_stats.gaps += sq - g_last_sq - 1;
-
-    g_last_sq = sq;
-    g_have_last = 1;
-    g_asm_seen = 0;
-    g_stats.frames++;
-    g_stats.bytes = g_asm_bytes;
-    watchlist_set_have_values(1);
-    return 1;
+    return snapshot_done(sq, g_asm_bytes);
 }

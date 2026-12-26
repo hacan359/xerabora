@@ -102,11 +102,36 @@ function possiblyMissed(list, med) {
   return out;
 }
 
-/* Sorts achievements by author, type, median or rarity; `get(a)`
-   returns a row's order, median and players. */
+/* Unlock time in milliseconds from `earned`, "YYYY-MM-DD HH:MM:SS" in
+   UTC; 0 for a locked row. */
+function earnedAt(a) {
+  return a && a.earned ? Date.parse(a.earned.replace(' ', 'T') + 'Z') || 0 : 0;
+}
+
+/* The `n` latest unlocks as [row, time] pairs, newest first; `get(a)`
+   returns the row that carries the time when `a` has none. */
+function latestUnlocks(list, n, get) {
+  const g = get || (a => a);
+  return list.map(a => [a, earnedAt(a) || earnedAt(g(a))]).filter(x => x[1] > 0)
+    .sort((x, y) => y[1] - x[1]).slice(0, n);
+}
+
+/* "5 min ago" within a day, the date after that. */
+function whenText(ms) {
+  const sec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  return sec < 86400 ? agoText(sec) : new Date(ms).toLocaleDateString();
+}
+
+/* Sorts achievements by author, type, median, rarity or unlock time;
+   `get(a)` returns a row's order, median, players and unlock time. */
 function sortAchievements(list, order, get) {
   const g = get || (a => a);
   const byAuthor = (a, b) => (g(a).order || 0) - (g(b).order || 0);
+  const when = a => earnedAt(a) || earnedAt(g(a));
+
+  if (order === 'recent')
+    /* Unlocked first, newest on top; locked after them. */
+    return list.sort((a, b) => when(b) - when(a) || byAuthor(a, b));
 
   if (order === 'median')
     /* Never-unlocked-by-anyone (median 0) goes to the end. */
@@ -134,7 +159,8 @@ const ACH_SORTS = [
   ['author', 'AUTHOR ORDER', 'list-num', 'the order the set author gave'],
   ['type', 'PROGRESSION PATH', 'route', 'progression first, then win conditions, then the rest'],
   ['median', 'MEDIAN TIME', 'clock', 'the order players unlock them in, by median time'],
-  ['rarity', 'RARITY', 'gem', 'rarest first, by the share of players who have it']];
+  ['rarity', 'RARITY', 'gem', 'rarest first, by the share of players who have it'],
+  ['recent', 'NEWEST FIRST', 'recent', 'unlocked ones first, the latest on top']];
 const ACH_VIEWS = [
   ['list', 'LIST', 'rows', 'one row per achievement, with the words'],
   ['grid', 'GRID', 'grid', 'badges only, the way the site shows a set']];

@@ -255,6 +255,7 @@ static void send_reply_both(sock_t sock, char *buf, size_t len, size_t cap,
    loop only while no worker runs. */
 static unsigned char g_serve[RA_SNAP_MAX_BYTES * 8];
 static int g_serve_len = 0;
+static int g_serve_level = 0;   /* the PS2_LEVEL_... the list was built for */
 static char g_serve_hash[33] = "";
 /* Length of the list alone; the patch tail is appended behind it on
    every request. g_serve_patches is the number of entries in the tail. */
@@ -392,6 +393,7 @@ static void ident_run(void *arg)
         snprintf(g_ident.reason, sizeof(g_ident.reason), "%s", watchlist_last_error());
     } else {
         g_serve_len = watchlist_serialize(g_serve, sizeof(g_serve), hash);
+        g_serve_level = watchlist_ps2_level();
         g_serve_list_len = g_serve_len;
         g_serve_patches = 0;
         if (g_serve_len == 0) {
@@ -483,8 +485,9 @@ int console_serve(sock_t sock, const char *pkt, size_t len,
         if (sscanf(pkt + 5, "%31s %d", ip, &port) != 2)
             return 1;
         pick_target(&to, from, ip, port);
-        /* The version lets the console's link test show what answered. */
-        n = snprintf(reply, sizeof(reply), "RAO1 OK %s/%s", XERABORA_NAME, XERABORA_VERSION);
+        /* The version shows on the console's link test. " changes": the
+           client takes long snapshots as changed blocks ("RA1D"). */
+        n = snprintf(reply, sizeof(reply), "RAO1 OK %s/%s changes", XERABORA_NAME, XERABORA_VERSION);
         send_reply_both(sock, reply, (size_t)n, sizeof(reply), &to, from);
         log_info("console found at %s:%d", ip, port);
         g_console = to;
@@ -613,19 +616,25 @@ int console_serve(sock_t sock, const char *pkt, size_t len,
 
     if (strncmp(pkt, "RAQ1 ", 5) == 0) {
         unsigned int crc = 0, kinds = 0;
-        int got = sscanf(pkt + 5, "%63s %31s %31s %d %x %x", hash, serial, ip, &port, &crc, &kinds);
+        int nodes = 0, ops = 0;
+        int got = sscanf(pkt + 5, "%63s %31s %31s %d %x %x %d %d", hash, serial, ip, &port, &crc, &kinds, &nodes, &ops);
 
         if (got < 1 || !valid_hash(hash))
             return 1;
         pick_target(&to, from, ip, port);
         if (got >= 2)
             console_remember_game(serial, hash);
+        /* The level of the console for the next list; not while a list
+           is being built. */
+        if (g_ident.state == 0)
+            watchlist_set_ps2_level(nodes < RA_NODE_MAX ? PS2_LEVEL_OLD : ops ? PS2_LEVEL_OPS : PS2_LEVEL_CHAINS);
 
         if (g_ident.state != 0) {
             /* A load is in flight; the caches are the worker's until it
                is collected. WAIT keeps the console asking. */
             n = snprintf(reply, sizeof(reply), "RAA1 WAIT");
-        } else if (strcmp(g_serve_hash, hash) == 0 && g_serve_len > 0) {
+        } else if (strcmp(g_serve_hash, hash) == 0 && g_serve_len > 0 && g_serve_level == watchlist_ps2_level()) {
+            /* The list in hand was built for a console of this level. */
             int chunks;
             char title[64] = "";
             unsigned total = 0, unlocked = 0, unsupported = 0;
@@ -804,6 +813,44 @@ int console_send_reset(void)
     send_reply(g_console_sock, msg, sizeof(msg) - 1, sizeof(msg), &g_console);
     send_reply(g_console_sock, msg, sizeof(msg) - 1, sizeof(msg), &g_console_bcast);
     log_info("reset sent to the console");
+    return 1;
+}
+
+/* Sends "RAF1": the console answers with a whole snapshot instead of
+   waiting up to a second for the next one. */
+void console_send_whole(void)
+{
+    console_send_text("RAF1 0");
+}
+
+/* Rebuilds the list at each console level until its snapshot size
+   equals bytes, the size the console sends. Keeps that list and returns
+   1; returns 0 and restores the list when no level fits. */
+int console_refit(rc_client_t *client, unsigned int bytes)
+{
+    int was = watchlist_ps2_level(), level, bad;
+
+    if (g_ident.state != 0 || g_serve_len == 0)
+        return 0;
+    bad = watchlist_unreadable(NULL, NULL, 0);
+    for (level = PS2_LEVEL_OPS; level >= PS2_LEVEL_OLD; level--) {
+        if (level == was)
+            continue;
+        watchlist_set_ps2_level(level);
+        if (watchlist_build(client) && (unsigned int)watchlist_snapshot_bytes() == bytes)
+            break;
+    }
+    if (level < PS2_LEVEL_OLD) {
+        watchlist_set_ps2_level(was);
+        watchlist_build(client);
+        return 0;
+    }
+    g_serve_list_len = g_serve_len = watchlist_serialize(g_serve, sizeof(g_serve), g_serve_hash);
+    g_serve_patches = 0;
+    g_serve_level = level;
+    if (watchlist_unreadable(NULL, NULL, 0) > bad)
+        log_warn("the console has an older list for this game. Run 'RA: check game support' again: "
+                 "more achievements can unlock (%d)", watchlist_unreadable(NULL, NULL, 0) - bad);
     return 1;
 }
 

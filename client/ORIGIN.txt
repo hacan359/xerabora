@@ -1,0 +1,16 @@
+The list builder with operation nodes, the changes-only decoder, the
+console levels and these tests come from croissantpigbear's fork of
+xeRAbora.
+
+Source:  https://github.com/croissantpigbear/xerabora, branch main
+Commit:  6b11a7a (23.12.2026), release v2.8.0-wii.2
+Licence: MIT, the same as this repository
+
+Files:   client/src/watchlist.c, watchlist.h, snapshot.c, snapshot.h,
+         console.c, console.h, protocol.h, parts of main.c and ra.c,
+         protocol/ra_watch.h, protocol/PROTOCOL.md, test/ps2
+
+Changes: the Wii agent, its list, hash and documents, the achievement
+counts for the games list, the folder window, packed images and the
+page's own thread are left out; the tests moved from wii/test; comments
+are reworded and shortened.

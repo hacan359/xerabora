@@ -48,7 +48,7 @@ client, and how releases are signed, is in
 | `--dry-run` | Logs unlocks and leaderboard entries instead of sending them. |
 | `--test-unlock` | Sends the console an unlock notice every 20 s, for runs on the bench. |
 | `--survey HASH` | Loads the set of this image hash, prints what its watch list needs with no limit, and exits. |
-| `--survey-console N` | The same for every game of console N (PS2 is 21) with at least `--min-ach` achievements, one line each. |
+| `--survey-console N` | The same for every game of console N (PS2 is 21) with at least `--min-ach` achievements, one line each. The last columns: the chains kept, the achievements that cannot unlock, those gained by the order of the chains, and the reasons. |
 | `--min-ach N` | The floor for `--survey-console`, 60 by default. |
 | `--badge FILE` | Sends an 8 KB 64x64 PSMCT16 badge to the console; the experiment in `PROTOCOL.md`. |
 | `--window` | Opens the client in its own window; only in a `make windows-gui` build. |
@@ -57,6 +57,17 @@ Both the OPL fork and rcheevos are git submodules. Clone with
 `--recurse-submodules`, or run `git submodule update --init --recursive`
 after cloning. Building the client needs only `third_party/rcheevos`; the
 `opl` submodule is there to build the console loader.
+
+### Tests without a console
+
+`test/ps2` holds tests that run the client against a stand-in
+RetroAchievements server and a stand-in console: `ps2_changes.py` and
+`ps2_ops.py` build the console side from the OPL source and run it under
+`qemu-mipsel`; `ps2_full.py` and `ps2_same.py` send the requests a PS2
+sends. Each file's first lines give its arguments. The tests need a
+client built with `make TESTS=1`: only that build takes
+`XERABORA_TEST_HOST`, the host for rcheevos requests in place of
+retroachievements.org.
 
 ## Repository layout
 
@@ -68,6 +79,7 @@ after cloning. Building the client needs only `third_party/rcheevos`; the
 | `opl/` | submodule &rarr; the [OPL+RA fork](https://github.com/hacan359/Open-PS2-Loader/tree/ra), the PS2 agent. RA additions: `src/ra*.c`, `ee_core/src/ra.c`, `ee_core/src/ra_overlay.c`, `modules/network/raudp`, `modules/network/ps2ips-ra`, small changes in `SMSTCPIP` and `smap-ingame`; for a game started from the PC `src/pclaunch.c`, `modules/network/udpfs_*`, `modules/network/raudp_ms` and `modules/iopcore/cdvdman/device-udpfs.c` |
 | `third_party/rcheevos` | submodule, rcheevos, unmodified |
 | `docs/` | the project page, the usage guide, screenshots |
+| `test/ps2/` | tests without a console (above); `client/ORIGIN.txt` names the source |
 | `tools/` | development helpers |
 
 ## Any hardware, one protocol

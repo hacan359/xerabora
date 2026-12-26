@@ -46,10 +46,12 @@ with header and padding stays under a 960-byte receive ceiling.
 ## Discovery
 
     console -> PC   RAP1 <console-ip> <port>
-    PC -> console   RAO1 OK <client>/<version>
+    PC -> console   RAO1 OK <client>/<version> [changes]
 
 The console broadcasts `RAP1`; a listening client answers with its name
-and version. Used to confirm the link.
+and version. Used to confirm the link. A client that ends the answer
+with ` changes` takes `RA1D` (see "Changes only"); an agent without
+that support ignores the word.
 
 A broadcast does not cross a router. A console that knows the client's
 address (the PS2 agent takes it from its network settings) sends every
@@ -58,7 +60,7 @@ see the same request twice and answers each one.
 
 ## Identify a game
 
-    console -> PC   RAQ1 <hash> <serial> <console-ip> <port> [<checksum> [<kinds>]]
+    console -> PC   RAQ1 <hash> <serial> <console-ip> <port> [<checksum> [<kinds> [<chains> [<ops>]]]]
     PC -> console   RAA1 OK <bytes> <chunks> [<achievements> <title>]
                     RAA1 WAIT
                     RAA1 NO
@@ -66,7 +68,11 @@ see the same request twice and answers each one.
 `hash` is the RA image hash the agent computed. `checksum`, eight hex
 digits, is optional: all 32-bit words of the boot executable XORed.
 `kinds`, hex, is a bit per kind of patch the agent wants attached (see
-"Memory patches"); an agent that sends none gets none. The client asks the RA server about the hash:
+"Memory patches"); an agent that sends none gets none. `chains` is the
+number of chain nodes the agent follows; without it the client sends a
+list of 512 at most, since an agent drops all nodes of a longer one.
+`ops` is 1 when the agent computes operation nodes (see "Fetch the watch
+list"). The client sends the hash to the RA server:
 
 - `RAA1 OK <bytes> <chunks>` — the game is known and its watch list is
   ready, `bytes` long, split into `chunks`. Newer clients append the
@@ -122,6 +128,19 @@ the direct values. An address of 0 means the chain led outside memory
 that frame. The `bytes` field in the file header counts the direct
 values only; the snapshot header carries the full length, which is how
 the client tells which kind of agent it is talking to.
+
+### Operation nodes
+
+An address can come from two memory values: a table's base plus an index
+times an element size held in memory, a division, a remainder, an xor.
+Two nodes carry that. The first has bit 28 set and the operation in its
+top three bits (0 add, 1 multiply, 2 divide, 3 remainder, 4 and, 5 xor);
+its own fields give the term A. The second has bit 29 set and gives the
+term B the same way, or with bit 30 its offset alone. The first node's
+value is `A op B` in 32 bits, 0 for a division by 0. Neither node loads
+memory, and each still has its pair in a snapshot, address 0 and the
+value. A list with such nodes starts its nodes with `RAN3` in place of
+`RAN2`; it goes only to an agent whose `RAQ1` had `ops` set.
 
 ## Fetch the achievement set
 
@@ -246,6 +265,24 @@ in a trailer word placed after the values. A reader takes `seq` from the
 header, copies the values, then checks the trailer against the header; a
 mismatch means the snapshot changed mid-copy and is dropped.
 
+### Changes only
+
+A snapshot of more than three packets is too much for every frame. An
+agent whose client answered `RAO1 ... changes` may send, in place of the
+whole snapshot, the blocks that differ from the one before:
+
+    console -> PC   RA1D <text header> <base:32> <size:32> { <block:16> <bytes> }
+
+All numbers after the header are little-endian. `base` is the `sq` of the
+snapshot this one builds on, not cut to six digits; `size` that of the whole
+snapshot. A block is 32 bytes, the last one what is left. Each of the `np`
+packets, three at most, starts with `base` and `size`. No blocks at all means
+a frame in which nothing changed, and counts as a frame. A client that does not
+hold `base` waits for the next whole snapshot, which comes once a second, or
+requests one:
+
+    PC -> console   RAF1 0
+
 ## Which game is running
 
     console -> PC   RAI1 <serial> <hash> [<mods> <proof> <version>]
@@ -292,8 +329,7 @@ each step, in this order:
 | 7 | the agent's modules are loaded after it |
 
 A step is timed by the difference to the one before it, modulo 2^32.
-The reference client logs the eight once a start. Experimental: a lab
-build sends it, a release does not.
+The reference client logs the eight once a start.
 
 ## Unlock notice
 

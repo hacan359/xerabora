@@ -463,6 +463,19 @@ static void json_field(char **p, char *end, const char *key, const char *value)
     json_str(p, end, value);
 }
 
+/* The unlock time as "YYYY-MM-DD HH:MM:SS" in UTC, the form the Web API
+   uses; an empty string for a locked achievement. */
+static const char *earned_text(const rc_client_achievement_t *ach, char *out, size_t size)
+{
+    time_t at = ach->unlock_time;
+    const struct tm *tm = (ach->unlocked != 0 && at > 0) ? gmtime(&at) : NULL;
+
+    out[0] = '\0';
+    if (tm != NULL)
+        strftime(out, size, "%Y-%m-%d %H:%M:%S", tm);
+    return out;
+}
+
 /* The console is the live source when it is connected and rc_client
    holds a game for it. */
 static int console_has_game(rc_client_t *client)
@@ -581,6 +594,8 @@ static int build_state(char *buf, size_t size, rc_client_t *client)
                 json_field(&p, end, "description", a->description);
                 p += snprintf(p, (size_t)(end - p), ",");
                 json_field(&p, end, "badge", a->badge);
+                p += snprintf(p, (size_t)(end - p), ",");
+                json_field(&p, end, "earned", a->date_earned);
                 p += snprintf(p, (size_t)(end - p),
                               ",\"measured\":\"\",\"points\":%u,\"state\":%u,\"percent\":0,\"type\":%u,\"bucket\":%u,\"mode\":%u}",
                               a->points, done ? 2u : 1u, type, done ? 2u : 1u,
@@ -644,6 +659,7 @@ static int build_state(char *buf, size_t size, rc_client_t *client)
             for (b = 0; b < list->num_buckets; b++) {
                 for (a = 0; a < list->buckets[b].num_achievements; a++) {
                     const rc_client_achievement_t *ach = list->buckets[b].achievements[a];
+                    char when[24];
 
                     if (ach->id >= WEBUI_WARNING_ACH_ID)
                         continue;
@@ -661,6 +677,8 @@ static int build_state(char *buf, size_t size, rc_client_t *client)
                     json_field(&p, end, "badge", ach->badge_name);
                     p += snprintf(p, (size_t)(end - p), ",");
                     json_field(&p, end, "measured", ach->measured_progress);
+                    p += snprintf(p, (size_t)(end - p), ",");
+                    json_field(&p, end, "earned", earned_text(ach, when, sizeof(when)));
                     p += snprintf(p, (size_t)(end - p),
                                   ",\"points\":%u,\"state\":%u,\"percent\":%.4f,\"type\":%u,\"bucket\":%u,\"subset\":%u,\"mode\":%u}",
                                   ach->points, ach->state, ach->measured_percent,
